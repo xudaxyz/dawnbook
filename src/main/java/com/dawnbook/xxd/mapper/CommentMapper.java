@@ -1,0 +1,76 @@
+package com.dawnbook.xxd.mapper;
+
+import com.dawnbook.xxd.entity.model.Comment;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.List;
+
+/**
+ * 评论Mapper接口
+ */
+@Mapper
+public interface CommentMapper {
+    /**
+     * 根据ID查询评论
+     *
+     * @param id 评论ID
+     * @return 评论对象
+     */
+    Comment selectById(Long id);
+
+    /**
+     * 根据文章ID查询评论列表
+     *
+     * @param articleId 文章ID
+     * @return 评论查询结果列表
+     */
+    List<Comment> selectByArticleId(Long articleId);
+
+    /**
+     * 根据用户ID查询评论列表
+     *
+     * @param userId 用户ID
+     * @return 评论列表
+     */
+    List<Comment> selectByUserId(Long userId);
+
+    /**
+     * 根据父评论ID查询子评论列表
+     *
+     * @param parentId 父评论ID
+     * @return 评论列表
+     */
+    List<Comment> selectByParentId(Long parentId);
+
+    /**
+     * 新增评论
+     *
+     * @param comment 评论对象
+     * @return 影响行数
+     */
+    int insert(Comment comment);
+
+    /**
+     * 更新评论信息
+     *
+     * @param comment 评论对象
+     * @return 影响行数
+     */
+    int update(Comment comment);
+
+    /**
+     * 删除评论
+     *
+     * @param id 评论ID
+     * @return 影响行数
+     */
+    int deleteById(Long id);
+
+    /**
+     * 更新评论点赞数
+     *
+     * @param id 评论ID
+     * @return 影响行数
+     */
+    int updateLikeCount(Long id);
+}

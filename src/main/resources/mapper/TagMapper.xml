@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dawnbook.xxd.mapper.TagMapper">
+    <resultMap id="tagMap" type="com.dawnbook.xxd.entity.model.Tag">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="color" property="color"/>
+        <result column="sort" property="sort"/>
+        <result column="use_count" property="useCount"/>
+        <result column="description" property="description"/>
+        <result column="create_user_id" property="createUserId"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, name, color, sort, use_count, description, create_user_id, status, deleted, create_time, update_time
+    </sql>
+
+    <select id="selectById" resultMap="tagMap">
+        SELECT <include refid="columns"/>
+        FROM tag
+        WHERE id = #{id} AND deleted = 1
+    </select>
+
+    <select id="selectByName" resultMap="tagMap">
+        SELECT <include refid="columns"/>
+        FROM tag
+        WHERE name = #{name} AND deleted = 1
+    </select>
+
+    <select id="selectAll" resultMap="tagMap">
+        SELECT <include refid="columns"/>
+        FROM tag
+        WHERE deleted = 1
+        ORDER BY sort ASC
+    </select>
+
+    <select id="selectByIds" resultMap="tagMap">
+        SELECT <include refid="columns"/>
+        FROM tag
+        WHERE id IN
+        <foreach collection="ids" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+        AND deleted = 1
+        ORDER BY sort ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tag (name, color, sort, use_count, description, create_user_id, status, deleted, create_time, update_time)
+        VALUES (#{name}, #{color}, #{sort}, #{useCount}, #{description}, #{createUserId}, #{status}, #{deleted}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE tag
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="color != null">color = #{color},</if>
+            <if test="sort != null">sort = #{sort},</if>
+            <if test="useCount != null">use_count = #{useCount},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="createUserId != null">create_user_id = #{createUserId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="deleted != null">deleted = #{deleted},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        UPDATE tag SET deleted = 0 WHERE id = #{id}
+    </delete>
+
+    <update id="updateUseCount">
+        UPDATE tag SET use_count = use_count + #{increment} WHERE id = #{id}
+    </update>
+    
+    <!-- 分页查询标签 -->
+    <select id="selectByPage" resultMap="tagMap">
+        SELECT <include refid="columns"/>
+        FROM tag
+        WHERE deleted = 1
+        ORDER BY sort ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <!-- 查询标签总数 -->
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM tag WHERE deleted = 1
+    </select>
+</mapper>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dawnbook.xxd.mapper.UserAuthMapper">
+    <resultMap id="userAuthMap" type="com.dawnbook.xxd.entity.model.UserAuth">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="auth_type" property="authType"/>
+        <result column="auth_key" property="authKey"/>
+        <result column="auth_credential" property="authCredential"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, user_id, auth_type, auth_key, auth_credential, deleted, create_time, update_time
+    </sql>
+
+    <select id="selectById" resultMap="userAuthMap">
+        SELECT <include refid="columns"/>
+        FROM user_auth
+        WHERE id = #{id} AND deleted = 1
+    </select>
+
+    <select id="selectByUserId" resultMap="userAuthMap">
+        SELECT <include refid="columns"/>
+        FROM user_auth
+        WHERE user_id = #{userId} AND deleted = 1
+    </select>
+
+    <select id="selectByAuthTypeAndKey" resultMap="userAuthMap">
+        SELECT <include refid="columns"/>
+        FROM user_auth
+        WHERE auth_type = #{authType} AND auth_key = #{authKey} AND deleted = 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_auth (user_id, auth_type, auth_key, auth_credential, deleted, create_time, update_time)
+        VALUES (#{userId}, #{authType}, #{authKey}, #{authCredential}, #{deleted}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE user_auth
+        <set>
+            <if test="authCredential != null">auth_credential = #{authCredential},</if>
+            <if test="deleted != null">deleted = #{deleted},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        UPDATE user_auth SET deleted = 0 WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByUserId">
+        UPDATE user_auth SET deleted = 0 WHERE user_id = #{userId}
+    </delete>
+</mapper>

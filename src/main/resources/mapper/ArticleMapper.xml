@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dawnbook.xxd.mapper.ArticleMapper">
+    <!-- 文章结果映射, 定义数据库字段与实体属性的映射关系 -->
+    <resultMap id="articleMap" type="com.dawnbook.xxd.entity.model.Article">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="summary" property="summary"/>
+        <result column="cover_image" property="coverImage"/>
+        <result column="user_id" property="userId"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="comment_count" property="commentCount"/>
+        <result column="collect_count" property="collectCount"/>
+        <result column="share_count" property="shareCount"/>
+        <result column="status" property="status"/>
+        <result column="top" property="top"/>
+        <result column="visible" property="visible"/>
+        <result column="allow_forward" property="allowForward"/>
+        <result column="original" property="original"/>
+        <result column="original_url" property="originalUrl"/>
+        <result column="keywords" property="keywords"/>
+        <result column="last_edit_time" property="lastEditTime"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="publish_time" property="publishTime"/>
+    </resultMap>
+
+    <!-- 文章所有字段, 用于完整查询-->
+    <sql id="allColumns">
+        id, title, content, summary, cover_image, user_id, category_id, view_count, like_count, comment_count, collect_count, share_count, status, top, visible, allow_forward, original, original_url, keywords, last_edit_time, deleted, create_time, update_time, publish_time
+    </sql>
+
+    <!-- 文章基本字段, 用于列表查询-->
+    <sql id="basicColumns">
+        id, title, summary, cover_image, user_id, category_id, view_count, like_count, comment_count, collect_count, share_count, status, top, visible, publish_time, deleted, create_time, update_time
+    </sql>
+
+    <select id="selectById" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        WHERE id = #{articleId} AND deleted = 1
+    </select>
+
+    <select id="selectByUserId" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        WHERE user_id = #{userId} AND deleted = 1
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectByCategoryId" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        WHERE category_id = #{categoryId} AND deleted = 1 AND status = 1
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectByTagId" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article a
+        JOIN article_tag at ON a.id = at.article_id
+        WHERE at.tag_id = #{tagId} AND a.deleted = 1 AND a.status = 1 AND at. deleted = 1
+        ORDER BY a.create_time DESC
+    </select>
+
+    <select id="existsById" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM article
+        WHERE id = #{articleId} AND deleted = 1
+    </select>
+
+    <select id="listRelatedByUserId" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
+        ORDER BY create_time DESC
+        LIMIT 10
+    </select>
+
+    <select id="selectLatestArticles" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE status = 1 AND visible = 1 AND deleted = 1
+        ORDER BY publish_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPopularArticles" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE status = 1 AND visible = 1 AND deleted = 1
+        ORDER BY view_count DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="searchArticles" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND status = 1 AND visible = 1 AND deleted = 1
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectUserLatestArticles" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
+        ORDER BY publish_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectUserPopularArticles" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
+        ORDER BY view_count DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPublishedArticles" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        WHERE status = 1 AND deleted = 1
+        ORDER BY publish_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO article (title, content, summary, cover_image, user_id, category_id, view_count, like_count, comment_count, collect_count, share_count, status, top, visible, allow_forward, original, original_url, keywords, last_edit_time, deleted, create_time, update_time, publish_time)
+        VALUES (#{title}, #{content}, #{summary}, #{coverImage}, #{userId}, #{categoryId}, #{viewCount}, #{likeCount}, #{commentCount}, #{collectCount}, #{shareCount}, #{status}, #{top}, #{visible}, #{allowForward}, #{original}, #{originalUrl}, #{keywords}, #{lastEditTime}, #{deleted}, #{createTime}, #{updateTime}, #{publishTime})
+    </insert>
+
+    <update id="update">
+        UPDATE article
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="summary != null">summary = #{summary},</if>
+            <if test="coverImage != null">cover_image = #{coverImage},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="viewCount != null">view_count = #{viewCount},</if>
+            <if test="likeCount != null">like_count = #{likeCount},</if>
+            <if test="commentCount != null">comment_count = #{commentCount},</if>
+            <if test="collectCount != null">collect_count = #{collectCount},</if>
+            <if test="shareCount != null">share_count = #{shareCount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="top != null">top = #{top},</if>
+            <if test="visible != null">visible = #{visible},</if>
+            <if test="allowForward != null">allow_forward = #{allowForward},</if>
+            <if test="original != null">original = #{original},</if>
+            <if test="originalUrl != null">original_url = #{originalUrl},</if>
+            <if test="keywords != null">keywords = #{keywords},</if>
+            <if test="lastEditTime != null">last_edit_time = #{lastEditTime},</if>
+            <if test="deleted != null">deleted = #{deleted},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="publishTime != null">publish_time = #{publishTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateViewCount">
+        UPDATE article SET view_count = view_count + 1 WHERE id = #{id} AND deleted = 1
+    </update>
+
+    <update id="updateLikeCount">
+        UPDATE article SET like_count = like_count + #{increment} WHERE id = #{id} AND deleted = 1
+    </update>
+
+    <update id="updateCommentCount">
+        UPDATE article SET comment_count = comment_count + #{increment} WHERE id = #{id} AND deleted = 1
+    </update>
+
+    <update id="updateCollectCount">
+        UPDATE article SET collect_count = collect_count + #{increment} WHERE id = #{id} AND deleted = 1
+    </update>
+
+    <update id="updateShareCount">
+        UPDATE article SET share_count = share_count + #{increment} WHERE id = #{id} AND deleted = 1
+    </update>
+
+    <delete id="deleteById">
+        UPDATE article SET deleted = 0 WHERE id = #{articleId}
+    </delete>
+
+    <select id="selectAll" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        WHERE deleted = 1
+        <if test="params.status != null">
+            AND status = #{params.status}
+        </if>
+        <if test="params.userId != null">
+            AND user_id = #{params.userId}
+        </if>
+        <if test="params.categoryId != null">
+            AND category_id = #{params.categoryId}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectBasicArticles" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE deleted = 1 AND status = 1
+        ORDER BY create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectBasicArticlesWithPagination" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE deleted = 1 AND status = 1
+        ORDER BY publish_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectPublishedArticlesWithPagination" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE deleted = 1 AND status = 1
+        ORDER BY publish_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectByCategoryIdWithPagination" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE category_id = #{categoryId} AND deleted = 1 AND status = 1
+        ORDER BY publish_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="searchArticlesWithPagination" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND deleted = 1 AND status = 1 AND visible = 1
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="selectArticlesByUserIdsWithPagination" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE user_id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        AND deleted = 1 AND status = 1 AND visible = 1
+        ORDER BY publish_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="selectTotalArticles" resultType="int">
+        SELECT COUNT(1)
+        FROM article
+        WHERE deleted = 1
+    </select>
+
+    <select id="selectTotalPublishedArticles" resultType="int">
+        SELECT COUNT(1)
+        FROM article
+        WHERE deleted = 1 AND status = 1
+    </select>
+
+    <select id="selectTotalByCategoryId" resultType="int">
+        SELECT COUNT(1)
+        FROM article
+        WHERE category_id = #{categoryId} AND deleted = 1 AND status = 1
+    </select>
+
+    <select id="selectTotalByKeyword" resultType="int">
+        SELECT COUNT(1)
+        FROM article
+        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND deleted = 1 AND status = 1 AND visible = 1
+    </select>
+    
+    <!-- 获取用户文章总览数据 -->
+    <select id="selectArticleOverview" resultType="map">
+        SELECT 
+            COUNT(*) AS total_articles,
+            SUM(view_count) AS total_views,
+            SUM(like_count) AS total_likes,
+            SUM(comment_count) AS total_comments,
+            SUM(collect_count) AS total_collects,
+            SUM(share_count) AS total_shares
+        FROM article
+        WHERE user_id = #{userId} AND deleted = 1
+    </select>
+    
+    <!-- 获取用户文章趋势数据 -->
+    <select id="selectArticleTrend" resultType="map">
+        SELECT 
+            DATE(create_time) AS date,
+            COUNT(*) AS article_count,
+            SUM(view_count) AS view_count,
+            SUM(like_count) AS like_count,
+            SUM(comment_count) AS comment_count,
+            SUM(collect_count) AS collect_count,
+            SUM(share_count) AS share_count
+        FROM article
+        WHERE user_id = #{userId} AND deleted = 1 AND create_time >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+        GROUP BY DATE(create_time)
+        ORDER BY date DESC
+    </select>
+    
+    <!-- 获取待审核文章列表 -->
+    <select id="selectPendingArticles" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        WHERE status = 3 AND deleted = 1
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <!-- 获取待审核文章总数 -->
+    <select id="selectPendingArticlesCount" resultType="int">
+        SELECT COUNT(*)
+        FROM article
+        WHERE status = 3 AND deleted = 1
+    </select>
+
+    <delete id="permanentlyDeleteById" >
+        DELETE FROM article where id = #{articleId}
+    </delete>
+    
+    <!-- 更新文章审核状态 -->
+    <update id="updateArticleStatus">
+        UPDATE article
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 1
+    </update>
+    
+    <!-- 根据查询条件获取文章列表, 支持分页、状态筛选和搜索 -->
+    <select id="selectArticlesByQuery" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        <!-- 回收站筛选 -->
+        <if test="query.isRecycled != null and query.isRecycled == true">
+            WHERE deleted = 0
+        </if>
+        <if test="query.isRecycled == null or query.isRecycled == false">
+            WHERE deleted = 1
+        </if>
+        <!-- 用户ID筛选 -->
+        <if test="query.userId != null">
+            AND user_id = #{query.userId}
+        </if>
+        <!-- 状态筛选 -->
+        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
+            AND status = #{query.status}
+        </if>
+        <!-- 搜索关键词 -->
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (title LIKE CONCAT('%', #{query.keyword}, '%') OR content LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <!-- 分类筛选 -->
+        <if test="query.categoryId != null">
+            AND category_id = #{query.categoryId}
+        </if>
+        <!-- 置顶筛选 -->
+        <if test="query.top != null">
+            AND top = #{query.top}
+        </if>
+        <!-- 排序 -->
+        ORDER BY top DESC, create_time DESC
+        <!-- 分页 -->
+        <if test="query.pageNum != null and query.pageSize != null">
+            LIMIT #{query.pageSize} OFFSET #{query.offset}
+        </if>
+    </select>
+    
+    <!-- 根据查询条件获取文章总数 -->
+    <select id="selectTotalByQuery" resultType="int">
+        SELECT COUNT(1)
+        FROM article
+        <!-- 回收站筛选 -->
+        <if test="query.isRecycled != null and query.isRecycled == true">
+            WHERE deleted = 0
+        </if>
+        <if test="query.isRecycled == null or query.isRecycled == false">
+            WHERE deleted = 1
+        </if>
+        <!-- 用户ID筛选 -->
+        <if test="query.userId != null">
+            AND user_id = #{query.userId}
+        </if>
+        <!-- 状态筛选 -->
+        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
+            AND status = #{query.status}
+        </if>
+        <!-- 搜索关键词 -->
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (title LIKE CONCAT('%', #{query.keyword}, '%') OR content LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <!-- 分类筛选 -->
+        <if test="query.categoryId != null">
+            AND category_id = #{query.categoryId}
+        </if>
+        <!-- 置顶筛选 -->
+        <if test="query.top != null">
+            AND top = #{query.top}
+        </if>
+    </select>
+    
+    <!-- 根据查询条件获取文章列表, 支持分页、状态筛选和搜索 -->
+    <select id="selectByQueryWithPagination" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        <!-- 回收站筛选 -->
+        <if test="query.isRecycled != null and query.isRecycled == true">
+            WHERE deleted = 0
+        </if>
+        <if test="query.isRecycled == null or query.isRecycled == false">
+            WHERE deleted = 1
+        </if>
+        <!-- 用户ID筛选 -->
+        <if test="query.userId != null">
+            AND user_id = #{query.userId}
+        </if>
+        <!-- 状态筛选 -->
+        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
+            AND status = #{query.status}
+        </if>
+        <!-- 搜索关键词 -->
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (title LIKE CONCAT('%', #{query.keyword}, '%') OR content LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <!-- 分类筛选 -->
+        <if test="query.categoryId != null">
+            AND category_id = #{query.categoryId}
+        </if>
+        <!-- 置顶筛选 -->
+        <if test="query.top != null">
+            AND top = #{query.top}
+        </if>
+        <!-- 排序 -->
+        ORDER BY top DESC, create_time DESC
+        <!-- 分页 -->
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

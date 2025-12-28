@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dawnbook.xxd.mapper.ArticleCollectionMapper">
+    <resultMap id="articleCollectMap" type="com.dawnbook.xxd.entity.model.ArticleCollection">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="article_id" property="articleId"/>
+        <result column="deleted" property="deleted"/>
+        <result column="collect_time" property="collectTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, user_id, article_id, deleted, collect_time, create_time, update_time
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO article_collection (user_id, article_id, collect_time, deleted, create_time, update_time)
+        VALUES (#{userId}, #{articleId}, #{collectTime}, #{deleted}, #{createTime}, #{updateTime})
+    </insert>
+
+    <delete id="deleteByUserIdAndArticleId">
+        DELETE FROM article_collection WHERE user_id = #{userId} AND article_id = #{articleId}
+    </delete>
+
+    <select id="countByUserIdAndArticleId" resultType="int">
+        SELECT COUNT(*) FROM article_collection
+        WHERE user_id = #{userId} AND article_id = #{articleId} AND deleted = 1
+    </select>
+
+    <select id="selectArticleIdsByUserId" resultType="java.lang.Long">
+        SELECT article_id FROM article_collection
+        WHERE user_id = #{userId} AND deleted = 1
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="countByUserId" resultType="long">
+        SELECT COUNT(*) FROM article_collection
+        WHERE user_id = #{userId} AND deleted = 1
+    </select>
+
+    <select id="countByArticleId" resultType="long">
+        SELECT COUNT(*) FROM article_collection
+        WHERE article_id = #{articleId} AND deleted = 1
+    </select>
+
+    <select id="selectArticlesByUserId" resultType="com.dawnbook.xxd.entity.model.Article">
+        SELECT a.id, a.title, a.summary, a.cover_image, a.view_count, a.like_count, a.comment_count, a.collect_count,
+        a.share_count, a.status, a.create_time, a.publish_time
+        FROM article a
+        INNER JOIN article_collection ac ON a.id = ac.article_id
+        WHERE ac.user_id = #{userId} AND ac.deleted = 1 AND a.deleted = 1
+        ORDER BY ac.create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+</mapper>

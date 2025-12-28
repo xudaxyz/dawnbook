@@ -1,0 +1,164 @@
+# 应用名称
+spring:
+  application:
+    name: DawnBook
+  
+  # 数据库连接配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/dawn_book?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    hikari:
+      maximum-pool-size: 10 # 最大连接数
+      minimum-idle: 5 # 最小空闲连接
+      idle-timeout: 600000  # 空闲连接超时(10分钟, 默认60秒)
+      connection-timeout: 30000 # 连接获取超时(30秒)
+      max-lifetime: 1800000 # 连接最大生命周期(30分钟)
+  
+  # Redis 配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password:   # 生产环境应使用强密码
+      database: 0
+      timeout: 3000
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1
+          max-idle: 8
+          min-idle: 0
+  
+  # RabbitMQ 配置
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
+    # 连接工厂配置
+    connection-timeout: 30000
+    # 消息确认配置
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    # 消费者配置
+    listener:
+      direct:
+        acknowledge-mode: auto
+      simple:
+        acknowledge-mode: auto
+        # 并发消费配置
+        concurrency: 5
+        max-concurrency: 10
+        # 批量消费配置
+        prefetch: 10
+
+  # Jackson 配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+
+# MyBatis 配置
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml  # 支持子目录
+  type-aliases-package: com.dawnbook.xxd.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: true
+    lazy-loading-enabled: true
+    aggressive-lazy-loading: false
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+# 服务器配置
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+# 验证码配置
+captcha:
+  # 验证码长度
+  length: 4
+  # 验证码字符集(已排除容易混淆的字符如0、O、1、I、L等)
+  chars: "AaBbCcDdEeFfGgHhJjKkMmNnPpQqRrSsTtUuVvWwXxYyZz23456789"
+  # 验证码过期时间(分钟)
+  expiration-minutes: 5
+  width: 100
+  height: 40
+  interference-lines: 10
+  interference-dots: 50
+
+# 分页插件配置
+pagehelper:
+  helper-dialect: mysql
+  reasonable: true
+  support-methods-arguments: true
+  params: count=countSql
+
+# SpringDoc OpenAPI配置
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    try-it-out-enabled: true
+    operations-sorter: method
+    tags-sorter: alpha
+    doc-expansion: none
+    disable-swagger-default-url: true
+    display-request-duration: true
+    default-models-expand-depth: 1
+    default-model-expand-depth: 1
+  packages-to-scan: com.dawnbook.xxd.controller
+  paths-to-match: /**
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.dawnbook.xxd: DEBUG  # 生产环境应使用 INFO 级别
+    com.dawnbook.xxd.mapper: DEBUG  # 仅 Mapper 层保留DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.jdbc: DEBUG
+    org.apache.ibatis: DEBUG
+    com.zaxxer.hikari: DEBUG
+    org.springdoc: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50}:%L - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50}:%L - %msg%n"
+  file:
+    name: logs/dawnbook.log
+  config: classpath:logback-spring.xml  # 支持使用外部 logback 配置文件
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+
+# Minio 配置
+minio:
+  # Minio 服务端点
+  endpoint: http://localhost:9000
+  # 访问密钥
+  access-key: minioadmin
+  # 秘密密钥
+  secret-key: minioadmin
+  # 默认桶名称
+  bucket-name: dawnbook-bucket
+  # 是否使用 SSL
+  secure: false
+  # 预签名URL过期时间(秒) 1天
+  pre-signed-url-expiry: 86400
+  # 区域(可选, 默认us-east-1)
+  region: us-east-1
+
+# JWT配置
+jwt:
+  rsa:
+    # 密钥文件路径配置(优先使用)
+    private-key-file: classpath:jwt-keys/private.pem
+    public-key-file: classpath:jwt-keys/public.pem

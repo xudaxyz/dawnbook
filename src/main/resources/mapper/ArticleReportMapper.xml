@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.dawnbook.xxd.mapper.ArticleReportMapper">
+
+    <!-- 定义所有字段 -->
+    <sql id="allColumns">
+        id, article_id, reporter_id, report_reason, report_description, status, handle_result, handler_id, handle_time, deleted, create_time, update_time
+    </sql>
+
+    <!-- 提交举报 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO article_report (
+            article_id, reporter_id, report_reason, report_description, status, deleted, create_time, update_time
+        ) VALUES (
+            #{articleId}, #{reporterId}, #{reportReason}, #{reportDescription}, 0, 1, NOW(), NOW()
+        )
+    </insert>
+
+    <!-- 根据ID查询举报 -->
+    <select id="selectById" resultType="com.dawnbook.xxd.entity.model.ArticleReport">
+        SELECT <include refid="allColumns" />
+        FROM article_report
+        WHERE id = #{id} AND deleted = 1
+    </select>
+
+    <!-- 查询所有举报 -->
+    <select id="selectAllReports" resultType="com.dawnbook.xxd.entity.model.ArticleReport">
+        SELECT <include refid="allColumns" />
+        FROM article_report
+        WHERE deleted = 1
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 更新举报状态 -->
+    <update id="updateReportStatus">
+        UPDATE article_report
+        SET 
+            status = #{status},
+            handler_id = #{handlerId},
+            handle_result = #{handleResult},
+            handle_time = NOW(),
+            update_time = NOW()
+        WHERE id = #{id} AND deleted = 1
+    </update>
+
+    <!-- 根据文章ID查询举报数量 -->
+    <select id="countByArticleId" resultType="int">
+        SELECT COUNT(1)
+        FROM article_report
+        WHERE article_id = #{articleId} AND deleted = 1
+    </select>
+</mapper>

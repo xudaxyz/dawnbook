@@ -1,0 +1,123 @@
+package com.dawnbook.xxd.service;
+
+import com.dawnbook.xxd.entity.model.User;
+import com.dawnbook.xxd.dto.UserQueryDTO;
+import com.dawnbook.xxd.common.PageResult;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 用户Service接口
+ */
+public interface UserService {
+    /**
+     * 根据ID查询用户
+     * @param id 用户ID
+     * @return 用户对象
+     */
+    User getUserById(Long id);
+    
+    /**
+     * 根据用户名查询用户
+     * @param username 用户名
+     * @return 用户对象
+     */
+    User getUserByUsername(String username);
+    
+    /**
+     * 获取所有用户
+     * @return 用户列表
+     */
+    List<User> getAllUsers();
+    
+    /**
+     * 分页获取用户列表
+     * @param page 页码
+     * @param pageSize 每页大小
+     * @param params 查询参数
+     * @return 包含用户列表和总数的分页结果
+     */
+    PageResult<User> getUsersWithPagination(int page, int pageSize, Map<String, Object> params);
+    
+    /**
+     * 分页获取用户列表(支持搜索和筛选)
+     * @param page 页码
+     * @param pageSize 每页大小
+     * @param queryDTO 查询参数
+     * @return 包含用户列表和总数的分页结果
+     */
+    PageResult<User> getUsersWithPagination(int page, int pageSize, UserQueryDTO queryDTO);
+    
+    /**
+     * 更新用户信息
+     * @param user 用户对象
+     * @return 更新结果
+     */
+    boolean updateUser(User user);
+    
+    /**
+     * 更新用户角色
+     * @param userId 用户ID
+     * @param role 新角色
+     * @return 更新结果
+     */
+    boolean updateUserRole(Long userId, Integer role);
+    
+    /**
+     * 更新用户状态
+     * @param userId 用户ID
+     * @param status 新状态(0:禁用, 1:启用)
+     * @return 更新结果
+     */
+    boolean updateUserStatus(Long userId, int status);
+    
+    /**
+     * 删除用户
+     * @param id 用户ID
+     * @return 删除结果
+     */
+    boolean deleteUser(Long id);
+    
+    /**
+     * 更新用户的文章数
+     * @param userId 作者ID
+     * @param i 增加的文章数
+     */
+    void updateUserArticleCount(Long userId, int i);
+    
+    /**
+     * 更新用户密码
+     * @param userId 用户ID
+     * @param oldPassword 旧密码
+     * @param newPassword 新密码
+     * @return 更新结果
+     */
+    boolean updatePassword(Long userId, String oldPassword, String newPassword);
+    
+    /**
+     * 上传用户头像
+     * @param userId 用户ID
+     * @param avatar 头像文件
+     * @return 头像访问URL
+     */
+    String uploadAvatar(Long userId, MultipartFile avatar);
+
+    /**
+     * 更新用户登录信息
+     * @param userId 用户ID
+     * @param loginIp 登录IP
+     * @param loginTime 登录时间
+     * @return 更新结果
+     */
+    boolean updateLoginInfo(Long userId, String loginIp, LocalDateTime loginTime);
+
+    /**
+     * 根据用户ID列表查询用户
+     * @param userIdList 用户ID列表
+     * @return 用户列表
+     */
+    List<User> getUsersById(List<Long> userIdList);
+}

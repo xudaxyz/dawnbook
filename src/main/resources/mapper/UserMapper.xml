@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dawnbook.xxd.mapper.UserMapper">
+    <resultMap id="userMap" type="com.dawnbook.xxd.entity.model.User">
+        <id column="id" property="id" />
+        <result column="username" property="username" />
+        <result column="password" property="password" />
+        <result column="nickname" property="nickname" />
+        <result column="email" property="email" />
+        <result column="gender" property="gender" />
+        <result column="profile" property="profile" />
+        <result column="phone" property="phone" />
+        <result column="avatar" property="avatar" />
+        <result column="role" property="role" />
+        <result column="status" property="status" />
+        <result column="fans_count" property="fansCount" />
+        <result column="follow_count" property="followCount" />
+        <result column="collect_count" property="collectCount" />
+        <result column="draft_count" property="draftCount" />
+        <result column="article_count" property="articleCount" />
+        <result column="deleted" property="deleted" />
+        <result column="last_login_time" property="lastLoginTime" />
+        <result column="last_login_ip" property="lastLoginIp" />
+        <result column="birth_date" property="birthDate" />
+        <result column="website" property="website" />
+        <result column="signature" property="signature" />
+        <result column="location" property="location" />
+        <result column="register_ip" property="registerIp" />
+        <result column="register_time" property="registerTime" />
+        <result column="privacy" property="privacy" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <sql id="columns">
+            id, username, password, nickname, email, gender, profile, phone, avatar,
+              role, status, fans_count, follow_count, collect_count, draft_count, article_count, deleted, last_login_time, last_login_ip,
+              birth_date, website, signature, location, register_ip, register_time, privacy, create_time, update_time
+    </sql>
+    
+    <select id="selectById" resultMap="userMap">
+        SELECT <include refid="columns"/>
+        FROM user
+        WHERE id = #{id} AND deleted = 1
+    </select>
+    
+    <select id="selectByUsername" resultMap="userMap">
+        SELECT <include refid="columns"/>
+        FROM user
+        WHERE username = #{username} AND deleted = 1
+    </select>
+    
+    <select id="selectByEmail" resultMap="userMap">
+        SELECT <include refid="columns"/>
+        FROM user
+        WHERE email = #{email} AND deleted = 1
+    </select>
+    
+    <select id="selectAll" resultMap="userMap">
+        SELECT <include refid="columns"/>
+        FROM user
+        WHERE deleted = 1
+        </select>
+    
+    <select id="selectByIds" resultMap="userMap">
+        SELECT <include refid="columns"/>
+        FROM user
+        WHERE id IN
+        <foreach collection="userIds" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+        AND deleted = 1
+    </select>
+    
+    <select id="selectUsersWithPagination" resultMap="userMap">
+        SELECT <include refid="columns"/>
+        FROM user
+        WHERE deleted = 1
+        <if test="params.username != null and params.username != ''">
+            AND username LIKE CONCAT('%', #{params.username}, '%')
+        </if>
+        <if test="params.email != null and params.email != ''">
+            AND email LIKE CONCAT('%', #{params.email}, '%')
+        </if>
+        <if test="params.phone != null and params.phone != ''">
+            AND phone LIKE CONCAT('%', #{params.phone}, '%')
+        </if>
+        <if test="params.role != null and params.role != ''">
+            AND role = #{params.role}
+        </if>
+        <if test="params.status != null">
+            AND status = #{params.status}
+        </if>
+        <if test="params.sortBy != null and params.sortBy != ''">
+            ORDER BY ${params.sortBy} ${params.sortOrder}
+        </if>
+        <if test="params.sortBy == null or params.sortBy == ''">
+            ORDER BY create_time DESC
+        </if>
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countUsers" resultType="int">
+        SELECT COUNT(1)
+        FROM user
+        WHERE deleted = 1
+        <if test="params.username != null and params.username != ''">
+            AND username LIKE CONCAT('%', #{params.username}, '%')
+        </if>
+        <if test="params.email != null and params.email != ''">
+            AND email LIKE CONCAT('%', #{params.email}, '%')
+        </if>
+        <if test="params.phone != null and params.phone != ''">
+            AND phone LIKE CONCAT('%', #{params.phone}, '%')
+        </if>
+        <if test="params.role != null and params.role != ''">
+            AND role = #{params.role}
+        </if>
+        <if test="params.status != null">
+            AND status = #{params.status}
+        </if>
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user (username, password, nickname, email, gender, profile, phone, avatar,
+                          role, status, fans_count, follow_count, collect_count, draft_count, article_count, deleted,
+                          last_login_time, last_login_ip, birth_date, website, signature, location, register_ip,
+                          register_time, privacy, create_time, update_time)
+        VALUES (#{username}, #{password}, #{nickname}, #{email}, #{gender}, #{profile}, #{phone}, #{avatar},
+                #{role}, #{status}, #{fansCount}, #{followCount}, #{collectCount}, #{draftCount}, #{articleCount}, #{deleted},
+                #{lastLoginTime}, #{lastLoginIp}, #{birthDate}, #{website}, #{signature}, #{location}, #{registerIp},
+                #{registerTime}, #{privacy}, #{createTime}, #{updateTime})
+    </insert>
+    
+    <update id="update">
+        UPDATE user
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="profile != null">profile = #{profile},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="role != null">role = #{role},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="fansCount != null">fans_count = #{fansCount},</if>
+            <if test="followCount != null">follow_count = #{followCount},</if>
+            <if test="collectCount != null">collect_count = #{collectCount},</if>
+            <if test="draftCount != null">draft_count = #{draftCount},</if>
+            <if test="articleCount != null">article_count = #{articleCount},</if>
+            <if test="deleted != null">deleted = #{deleted},</if>
+            <if test="lastLoginTime != null">last_login_time = #{lastLoginTime},</if>
+            <if test="lastLoginIp != null">last_login_ip = #{lastLoginIp},</if>
+            <if test="birthDate != null">birth_date = #{birthDate},</if>
+            <if test="website != null">website = #{website},</if>
+            <if test="signature != null">signature = #{signature},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="registerIp != null">register_ip = #{registerIp},</if>
+            <if test="registerTime != null">register_time = #{registerTime},</if>
+            <if test="privacy != null">privacy = #{privacy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <update id="updateUserRole">
+        UPDATE user
+        SET role = #{role}, update_time = NOW()
+        WHERE id = #{userId}
+    </update>
+    
+    <update id="updateUserStatus">
+        UPDATE user
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{userId}
+    </update>
+
+    <update id="updateLoginInfo">
+        UPDATE user
+        SET last_login_time = #{lastLoginTime}, last_login_ip = #{lastLoginIp}, update_time = NOW()
+        WHERE id = #{userId}
+    </update>
+    
+    <update id="deleteById">
+        DELETE FROM user WHERE id = #{id}
+    </update>
+    
+    <update id="updateArticleCount">
+        UPDATE user SET article_count = article_count + #{increment} WHERE id = #{userId} AND deleted = 1
+    </update>
+    
+    <update id="updateFollowingCount">
+        UPDATE user SET follow_count = follow_count + #{increment} WHERE id = #{userId} AND deleted = 1
+    </update>
+    
+    <update id="updateFollowerCount">
+        UPDATE user SET fans_count = fans_count + #{increment} WHERE id = #{userId} AND deleted = 1
+    </update>
+
+    <update id="updateCollectCount">
+        UPDATE user SET collect_count = collect_count + #{increment} WHERE id = #{userId} AND deleted = 1
+    </update>
+</mapper>
