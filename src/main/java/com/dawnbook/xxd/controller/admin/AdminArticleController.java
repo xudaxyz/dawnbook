@@ -13,6 +13,7 @@ import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.exception.ForbiddenException;
 import com.dawnbook.xxd.service.ArticleService;
+import com.dawnbook.xxd.vo.ArticleManageVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -35,12 +36,15 @@ public class AdminArticleController {
      */
     @GetMapping("/all")
     @RequireAdmin
-    public Result<PageResult<Article>> getAllArticles(@RequestBody ArticleQueryDTO articleQueryDTO) {
-        log.info("获取所有文章");
-        List<Article> article = articleService.getArticlesByQuery(articleQueryDTO);
-        log.debug("当前获取到的文章列表: {}", article);
-        long total = articleService.getTotalArticlesByQuery(articleQueryDTO);
-        PageResult<Article> pageResult = PageResult.build(article, total, articleQueryDTO.getPageNum(), articleQueryDTO.getPageSize());
+    public Result<PageResult<ArticleManageVO>> getAllArticles(@ModelAttribute ArticleQueryDTO articleQueryDTO) {
+        log.info("后台获取所有文章");
+        List<ArticleManageVO> articleManageVOList = articleService.getArticleManageList(articleQueryDTO);
+        log.debug("当前获取到的文章列表: {}", articleManageVOList);
+        int articleCount = articleService.countArticles(articleQueryDTO);
+        PageResult<ArticleManageVO> pageResult = PageResult.build(articleManageVOList,
+                (long) articleCount,
+                articleQueryDTO.getPageNum(),
+                articleQueryDTO.getPageSize());
 
         return Result.success(pageResult);
     }

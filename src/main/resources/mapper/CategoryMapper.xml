@@ -24,6 +24,16 @@
         WHERE id = #{id} AND deleted = 1
     </select>
 
+    <select id="selectByIds" resultMap="categoryMap">
+        SELECT <include refid="columns"/>
+        FROM category
+        WHERE id IN
+        <foreach collection="categoryIds" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+        AND deleted = 1
+    </select>
+
     <select id="selectAll" resultMap="categoryMap">
         SELECT <include refid="columns"/>
         FROM category

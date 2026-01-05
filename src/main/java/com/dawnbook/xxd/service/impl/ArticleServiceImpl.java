@@ -4,6 +4,7 @@ import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.constant.ArticleStatus;
 import com.dawnbook.xxd.constant.DawnConstant;
 import com.dawnbook.xxd.converter.ArticleDetailVOConverter;
+import com.dawnbook.xxd.converter.ArticleManageVOConverter;
 import com.dawnbook.xxd.converter.ArticleUserVOConverter;
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
@@ -21,6 +22,7 @@ import com.dawnbook.xxd.service.FileUrlService;
 import com.dawnbook.xxd.service.UserService;
 import com.dawnbook.xxd.util.RedisUtils;
 import com.dawnbook.xxd.vo.ArticleDetailVO;
+import com.dawnbook.xxd.vo.ArticleManageVO;
 import com.dawnbook.xxd.vo.ArticleUserVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +55,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final RedisUtils redisUtils;
     private final ArticleDetailVOConverter articleDetailVOConverter;
     private final ArticleUserVOConverter ArticleUserVOConverter;
+    private final ArticleManageVOConverter articleManageVOConverter;
 
     // 缓存键前缀
     private static final String ARTICLE_CACHE_PREFIX = "article:";
@@ -421,6 +424,37 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public List<ArticleUserVO> getArticlesList(ArticleQueryDTO queryDTO) {
         return getArticleUserVOByQuery(queryDTO, false);
+    }
+
+    @Override
+    public List<ArticleManageVO> getArticleManageList(ArticleQueryDTO queryDTO) {
+        if(queryDTO == null){
+            throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
+        }
+        List<Article> articles = articleMapper.selectByQueryWithPagination(queryDTO, queryDTO.getPageNum(), queryDTO.getPageSize());
+        List<Long> userIdList = articles.stream().map(Article::getUserId).distinct().toList();
+        List<User> users = userMapper.selectByIds(userIdList);
+
+        List<ArticleManageVO> articleManageVOList = articleManageVOConverter.articleToList(articles);
+        // 将users转换为map
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, user -> user));
+        articleManageVOList.forEach(articleManageVO -> {
+            User user = userMap.get(articleManageVO.getUserId());
+            // 确保用户头像
+            fileUrlService.ensureUserAvatarIsFullUrl(user);
+            articleManageVOConverter.updateUser(articleManageVO, user);
+        });
+
+        List<Long> categoryIds = articles.stream().map(Article::getCategoryId).distinct().toList();
+        List<Category> categories = categoryMapper.selectByIds(categoryIds);
+
+        Map<Long, Category> categoryMap = categories.stream().collect(Collectors.toMap(Category::getId, category -> category));
+        articleManageVOList.forEach(articleManageVO -> {
+            Category category = categoryMap.get(articleManageVO.getCategoryId());
+            articleManageVOConverter.updateCategory(articleManageVO, category);
+        });
+
+        return articleManageVOList;
     }
 
     @Override

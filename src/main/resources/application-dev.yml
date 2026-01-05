@@ -162,3 +162,6 @@ jwt:
     # 密钥文件路径配置(优先使用)
     private-key-file: classpath:jwt-keys/private.pem
     public-key-file: classpath:jwt-keys/public.pem
+  # Token过期时间配置
+  expiration: 3600 # Access Token过期时间(秒), 默认1小时
+  refresh-expiration: 2592000 # Refresh Token过期时间(秒), 默认30天

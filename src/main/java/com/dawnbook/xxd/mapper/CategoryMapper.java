@@ -17,6 +17,14 @@ public interface CategoryMapper {
      * @return 分类对象
      */
     Category selectById(Long id);
+
+
+    /**
+     * 根据ID列表查询分类列表
+     * @param categoryIds 分类ID列表
+     * @return 分类列表
+     */
+    List<Category> selectByIds(@Param("categoryIds") List<Long> categoryIds);
     
     /**
      * 查询所有分类

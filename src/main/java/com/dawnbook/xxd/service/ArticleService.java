@@ -1,6 +1,7 @@
 package com.dawnbook.xxd.service;
 
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.vo.ArticleManageVO;
 import com.dawnbook.xxd.vo.ArticleUserVO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.Tag;
@@ -191,4 +192,11 @@ public interface ArticleService {
      * @return 文章用户列表
      */
     List<ArticleUserVO> getArticlesList(ArticleQueryDTO queryDTO);
+
+    /**
+     * 获取文章列表
+     * @param queryDTO 查询条件
+     * @return 文章用户列表
+     */
+    List<ArticleManageVO> getArticleManageList(ArticleQueryDTO queryDTO);
 }
