@@ -6,6 +6,11 @@ package com.dawnbook.xxd.constant;
 public class DawnConstant {
 
     /**
+     * 全部
+     */
+    public static final Integer ALL = -1;
+
+    /**
      * 已启用
      */
     public static final Integer ENABLED = 1;

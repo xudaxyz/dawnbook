@@ -2,6 +2,7 @@ package com.dawnbook.xxd.controller.front;
 
 import com.dawnbook.xxd.common.Result;
 import com.dawnbook.xxd.common.ResponseCode;
+import com.dawnbook.xxd.constant.DawnConstant;
 import com.dawnbook.xxd.entity.model.Tag;
 import com.dawnbook.xxd.service.TagService;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,7 @@ public class TagController {
      */
     @GetMapping("/{id}")
     public Result<Tag> getTagById(@PathVariable Long id) {
-        Tag tag = tagService.getTagById(id);
+        Tag tag = tagService.getTagById(id, DawnConstant.NOT_DELETED);
         if (tag == null) {
             return Result.error(ResponseCode.TAG_NOT_FOUND);
         }

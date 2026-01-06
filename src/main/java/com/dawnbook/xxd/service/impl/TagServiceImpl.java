@@ -1,7 +1,9 @@
 package com.dawnbook.xxd.service.impl;
 
+import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.constant.DawnConstant;
 import com.dawnbook.xxd.entity.model.Tag;
+import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleTagMapper;
 import com.dawnbook.xxd.mapper.TagMapper;
 import com.dawnbook.xxd.service.TagService;
@@ -30,14 +32,23 @@ public class TagServiceImpl implements TagService {
 
     private final RedisUtils redisUtils;
 
+    private static final String TAG_CACHE = "allTags";
+
     @Override
-    public Tag getTagById(Long id) {
-        return tagMapper.selectById(id);
+    public Tag getTagById(Long id, int deleted) {
+        return tagMapper.selectById(id, deleted);
     }
 
     @Override
     public Tag getTagByName(String name) {
-        return tagMapper.selectByName(name);
+        Tag tag = tagMapper.selectByName(name, DawnConstant.NOT_DELETED);
+        if (tag == null) {
+            return null;
+        }
+        if (DawnConstant.DISABLED.equals(tag.getStatus())) {
+            throw new BusinessException(ResponseCode.TAG_DISABLED, tag.getName());
+        }
+        return tag;
     }
 
     @Override
@@ -68,20 +79,41 @@ public class TagServiceImpl implements TagService {
         }
         // 设置默认值
         tag.setStatus(DawnConstant.ENABLED);
+        tag.setSort(1);
         tag.setDeleted(DawnConstant.NOT_DELETED);
         tag.setCreateTime(LocalDateTime.now());
         tag.setUpdateTime(LocalDateTime.now());
 
         // 检查标签是否已存在
-        Tag existingTag = tagMapper.selectByName(tag.getName());
+        Tag existingTag = tagMapper.selectByName(tag.getName(), DawnConstant.ALL);
+        // 处理已存在标签
         if (existingTag != null) {
-            throw new RuntimeException("标签名称已存在");
+            if (DawnConstant.DISABLED.equals(existingTag.getStatus())) {
+                // 标签已存在且被禁用, 不允许创建
+                throw new BusinessException(ResponseCode.TAG_DISABLED, tag.getName());
+            }
+            if (DawnConstant.NOT_DELETED.equals(existingTag.getDeleted())) {
+                // 标签已存在
+                throw new BusinessException(ResponseCode.TAG_EXISTED, tag.getName());
+            }
+            // 如果标签被软删除, 则尝试恢复标签
+            existingTag.setDeleted(DawnConstant.NOT_DELETED);
+            existingTag.setUpdateTime(LocalDateTime.now());
+            existingTag.setUseCount(existingTag.getUseCount() == null ? 0 : existingTag.getUseCount() + 1);
+            existingTag.setCreateUserId(tag.getCreateUserId());
+
+            boolean result = tagMapper.update(existingTag) > 0;
+            if (result) {
+                // 创建标签后清除缓存, 确保数据一致性
+                redisUtils.delete(TAG_CACHE);
+            }
+            return result;
         }
 
         boolean result = tagMapper.insert(tag) > 0;
         if (result) {
             // 创建标签后清除缓存, 确保数据一致性
-            redisUtils.delete("allTags");
+            redisUtils.delete(TAG_CACHE);
         }
         return result;
     }
@@ -93,7 +125,7 @@ public class TagServiceImpl implements TagService {
         boolean result = tagMapper.update(tag) > 0;
         if (result) {
             // 更新标签后清除缓存, 确保数据一致性
-            redisUtils.delete("allTags");
+            redisUtils.delete(TAG_CACHE);
         }
         return result;
     }
@@ -113,25 +145,14 @@ public class TagServiceImpl implements TagService {
 
         if (result) {
             // 删除标签后清除缓存, 确保数据一致性
-            redisUtils.delete("allTags");
+            redisUtils.delete(TAG_CACHE);
         }
         return result;
     }
 
     @Override
     public List<Tag> getTagsByIds(List<Long> ids) {
-        // 由于TagMapper接口中没有直接的批量查询方法, 这里可以逐个查询
-        // 实际项目中可以在TagMapper中添加批量查询方法来优化性能
-        List<Tag> tags = new java.util.ArrayList<>();
-        if (ids != null && !ids.isEmpty()) {
-            for (Long id : ids) {
-                Tag tag = tagMapper.selectById(id);
-                if (tag != null) {
-                    tags.add(tag);
-                }
-            }
-        }
-        return tags;
+        return tagMapper.selectByIds(ids, DawnConstant.NOT_DELETED);
     }
 
     @Override
@@ -147,7 +168,62 @@ public class TagServiceImpl implements TagService {
     }
 
     @Override
-    public long getTagCount() {
-        return tagMapper.countAll();
+    public List<Tag> getTagsByAdmin(int pageNum, int pageSize) {
+        // 计算分页偏移量
+        int offset = (pageNum - 1) * pageSize;
+        return tagMapper.selectByAdmin(offset, pageSize);
+    }
+
+    @Override
+    public long getTagCount(int deleted) {
+        return tagMapper.countAll(deleted);
+    }
+
+    @Override
+    public boolean updateTagStatus(Long id, int status) {
+        if (DawnConstant.ENABLED != status && DawnConstant.DISABLED != status) {
+            throw new BusinessException(ResponseCode.STATUS_INVALID);
+        }
+        Tag tag = tagMapper.selectById(id, DawnConstant.NOT_DELETED);
+
+        if (tag == null) {
+            throw new BusinessException(ResponseCode.TAG_NOT_FOUND);
+        }
+        int deleted = status == DawnConstant.ENABLED ? DawnConstant.NOT_DELETED : DawnConstant.DELETED;
+        int result = tagMapper.updateTagStatus(id, status, deleted);
+        if (result > 0) {
+            // 更新标签状态后清除缓存, 确保数据一致性
+            redisUtils.delete(TAG_CACHE);
+        }
+        return result > 0;
+    }
+
+    @Override
+    public boolean restoreTag(Long id) {
+        Tag tag = tagMapper.selectById(id, DawnConstant.DELETED);
+        if (tag == null) {
+            return true;
+        }
+
+        int result = tagMapper.restoreById(id);
+        if (result > 0) {
+            // 更新标签状态后清除缓存, 确保数据一致性
+            redisUtils.delete(TAG_CACHE);
+        }
+        return result > 0;
+    }
+
+    @Override
+    public boolean permanentDeleteTag(Long id) {
+        Tag tag = tagMapper.selectById(id, DawnConstant.ALL);
+        if (tag == null) {
+            return true;
+        }
+        int result = tagMapper.permanentDeleteById(id);
+        if (result > 0) {
+            // 更新标签状态后清除缓存, 确保数据一致性
+            redisUtils.delete(TAG_CACHE);
+        }
+        return result > 0;
     }
 }

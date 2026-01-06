@@ -89,7 +89,7 @@ public class SecurityConfig {
                 // 配置请求授权
                 .authorizeHttpRequests(auth -> auth
                         // 允许所有用户访问的接口
-                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/auth/**", "/admin/auth/**").permitAll()
                         // 允许所有用户访问的静态资源
                         .requestMatchers("/static/**", "/public/**").permitAll()
                         // 允许所有用户访问的首页相关接口
@@ -98,7 +98,7 @@ public class SecurityConfig {
                         .requestMatchers("/article/**").permitAll()
                         // 允许所有用户访问的分类和标签接口
                         .requestMatchers("/category/**").permitAll()
-                        .requestMatchers("/tags/**").permitAll()
+                        .requestMatchers("/tag/**").permitAll()
                         // 允许所有用户访问的评论接口
                         .requestMatchers("/comment/**").permitAll()
                         // 允许所有用户访问的Swagger相关接口(不包含/api前缀)

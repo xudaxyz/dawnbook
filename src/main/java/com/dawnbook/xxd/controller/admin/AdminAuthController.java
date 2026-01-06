@@ -38,7 +38,7 @@ public class AdminAuthController {
     /**
      * 管理员登录接口
      */
-    @PostMapping("/admin/login")
+    @PostMapping("/login")
     public Result<Map<String, Object>> adminLogin(@RequestBody LoginDTO loginDto) {
         String username = loginDto.getUsername();
         String password = loginDto.getPassword();
@@ -60,7 +60,7 @@ public class AdminAuthController {
         User user = userDetails.getUser();
         user.setPassword(null);
         if (!UserRoleConstant.ADMIN.equals(user.getRole())) {
-            log.warn("非管理员用户尝试登录管理员界面, 用户名：{}", loginDto.getUsername());
+            log.warn("非管理员用户尝试登录管理员界面, 用户名: {}", loginDto.getUsername());
             return Result.error(ResponseCode.AUTH_USER_FAILED);
         }
         // 生成AccessToken和RefreshToken
@@ -74,7 +74,7 @@ public class AdminAuthController {
         response.put("user", user);
 
 
-        log.info("管理员登录成功, 用户ID:{}, 用户名:{}, 用户角色:{}", user.getId(), username, user.getRole());
+        log.info("管理员登录成功, 用户ID: {}, 用户名: {}, 用户角色: {}", user.getId(), username, user.getRole());
         return Result.success(response);
     }
 

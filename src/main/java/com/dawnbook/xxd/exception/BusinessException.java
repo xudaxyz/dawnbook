@@ -16,6 +16,7 @@ public class BusinessException extends RuntimeException {
     private static final long serialVersionUID = 1L;
     private int code;  // 错误码
     private String message;  // 错误信息
+
     public BusinessException() {
         this.code = ResponseCode.INTERNAL_SERVER_ERROR.getCode();
         this.message = ResponseCode.INTERNAL_SERVER_ERROR.getMessage();
@@ -58,15 +59,24 @@ public class BusinessException extends RuntimeException {
     }
 
     public BusinessException(ResponseCode responseCode, String message) {
-        super(message);
+        super(responseCode.format(responseCode.getMessage(), message));
         this.code = responseCode.getCode();
-        this.message = message;
+        this.message = responseCode.format(responseCode.getMessage(), message);
     }
 
     public BusinessException(ResponseCode responseCode, String message, Throwable cause) {
         super(message, cause);
         this.code = responseCode.getCode();
         this.message = message;
+    }
+
+    /**
+     * 创建带有格式化消息的业务异常
+     */
+    public BusinessException(ResponseCode responseCode, Object... args) {
+        super(responseCode.format(responseCode.getMessage(), args));
+        this.code = responseCode.getCode();
+        this.message = responseCode.format(responseCode.getMessage(), args);
     }
 
 }

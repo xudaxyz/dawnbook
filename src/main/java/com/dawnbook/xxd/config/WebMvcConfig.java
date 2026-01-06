@@ -18,8 +18,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private final PermissionInterceptor permissionInterceptor;
     private final CurrentUserArgumentResolver currentUserArgumentResolver;
 
-    public WebMvcConfig(PermissionInterceptor permissionInterceptor, 
-                       CurrentUserArgumentResolver currentUserArgumentResolver) {
+    public WebMvcConfig(PermissionInterceptor permissionInterceptor,
+                        CurrentUserArgumentResolver currentUserArgumentResolver) {
         this.permissionInterceptor = permissionInterceptor;
         this.currentUserArgumentResolver = currentUserArgumentResolver;
     }
@@ -31,32 +31,33 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/**")
                 // 排除认证相关的接口, 因为这些接口需要公开访问
                 .excludePathPatterns("/api/auth/login")
+                .excludePathPatterns("/api/admin/auth/login")
                 .excludePathPatterns("/api/auth/register")
                 .excludePathPatterns("/api/auth/captcha")
                 .excludePathPatterns("/index")
                 // 排除Swagger相关的接口, 因为这些接口需要公开访问
                 .excludePathPatterns(
-                    "/swagger-ui.html",
-                    "/swagger-ui/**",
-                    "/swagger-ui/index.html",
-                    "/v3/api-docs/**",
-                    "/swagger-resources/**",
-                    "/configuration/**",
-                    "/webjars/**",
-                    "/swagger-ui/favicon.ico",
-                    "/api/swagger-ui.html",
-                    "/api/swagger-ui/**",
-                    "/api/swagger-ui/index.html",
-                    "/api/v3/api-docs/**",
-                    "/api/swagger-resources/**",
-                    "/api/configuration/**",
-                    "/api/webjars/**",
-                    "/api/swagger-ui/favicon.ico",
-                    // 排除首页、文章列表、分类和标签接口
-                    "/api/index/**",
-                    "/api/article",
-                    "/api/category/**",
-                    "/api/tag/**"
+                        "/swagger-ui.html",
+                        "/swagger-ui/**",
+                        "/swagger-ui/index.html",
+                        "/v3/api-docs/**",
+                        "/swagger-resources/**",
+                        "/configuration/**",
+                        "/webjars/**",
+                        "/swagger-ui/favicon.ico",
+                        "/api/swagger-ui.html",
+                        "/api/swagger-ui/**",
+                        "/api/swagger-ui/index.html",
+                        "/api/v3/api-docs/**",
+                        "/api/swagger-resources/**",
+                        "/api/configuration/**",
+                        "/api/webjars/**",
+                        "/api/swagger-ui/favicon.ico",
+                        // 排除首页、文章列表、分类和标签接口
+                        "/api/index/**",
+                        "/api/article",
+                        "/api/category/**",
+                        "/api/tag/**"
                 );
     }
 

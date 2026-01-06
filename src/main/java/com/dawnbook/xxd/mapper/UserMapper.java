@@ -135,7 +135,6 @@ public interface UserMapper {
      *
      * @param userId        用户ID
      * @param increment 增加或减少的数量
-     * @return 影响行数
      */
-    int updateCollectCount(@Param("userId") Long userId, @Param("increment") int increment);
+    void updateCollectCount(@Param("userId") Long userId, @Param("increment") int increment);
 }

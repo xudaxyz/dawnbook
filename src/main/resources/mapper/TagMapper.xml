@@ -20,38 +20,49 @@
     </sql>
 
     <select id="selectById" resultMap="tagMap">
-        SELECT <include refid="columns"/>
+        SELECT
+        <include refid="columns"/>
         FROM tag
-        WHERE id = #{id} AND deleted = 1
-    </select>
-
-    <select id="selectByName" resultMap="tagMap">
-        SELECT <include refid="columns"/>
-        FROM tag
-        WHERE name = #{name} AND deleted = 1
-    </select>
-
-    <select id="selectAll" resultMap="tagMap">
-        SELECT <include refid="columns"/>
-        FROM tag
-        WHERE deleted = 1
-        ORDER BY sort ASC
+        <where>
+            id = #{id} <if test="deleted != null and deleted != -1"> AND deleted = #{deleted}</if>
+        </where>
     </select>
 
     <select id="selectByIds" resultMap="tagMap">
-        SELECT <include refid="columns"/>
+        SELECT
+        <include refid="columns"/>
         FROM tag
-        WHERE id IN
-        <foreach collection="ids" item="id" separator="," open="(" close=")">
-            #{id}
-        </foreach>
-        AND deleted = 1
+        <where>
+            <foreach collection="tagIds" item="id" separator="," open="(" close=")">
+                #{id}
+            </foreach>
+            <if test="deleted != null and deleted != -1"> AND deleted = #{deleted}</if>
+        </where>
+    </select>
+
+    <select id="selectByName" resultMap="tagMap">
+        SELECT
+        <include refid="columns"/>
+        FROM tag
+        <where>
+            name = #{name}
+            <if test="deleted != null and deleted != -1"> AND deleted = #{deleted}</if>
+        </where>
+    </select>
+
+    <select id="selectAll" resultMap="tagMap">
+        SELECT
+        <include refid="columns"/>
+        FROM tag
+        WHERE deleted = 1 AND status = 1
         ORDER BY sort ASC
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO tag (name, color, sort, use_count, description, create_user_id, status, deleted, create_time, update_time)
-        VALUES (#{name}, #{color}, #{sort}, #{useCount}, #{description}, #{createUserId}, #{status}, #{deleted}, #{createTime}, #{updateTime})
+        INSERT INTO tag (name, color, sort, use_count, description, create_user_id, status, deleted, create_time,
+                         update_time)
+        VALUES (#{name}, #{color}, #{sort}, #{useCount}, #{description}, #{createUserId}, #{status}, #{deleted},
+                #{createTime}, #{updateTime})
     </insert>
 
     <update id="update">
@@ -70,25 +81,64 @@
         WHERE id = #{id}
     </update>
 
+    <update id="updateTagStatus">
+        UPDATE tag
+        SET status = #{status} , deleted = #{deleted}
+        WHERE id = #{id}
+    </update>
+
     <delete id="deleteById">
-        UPDATE tag SET deleted = 0 WHERE id = #{id}
+        UPDATE tag
+        SET deleted = 0
+        WHERE id = #{id}
     </delete>
 
-    <update id="updateUseCount">
-        UPDATE tag SET use_count = use_count + #{increment} WHERE id = #{id}
+    <delete id="permanentDeleteById">
+        DELETE FROM tag
+        WHERE id = #{id}
+    </delete>
+
+
+    <update id="restoreById">
+        UPDATE tag
+        SET deleted = 1
+        WHERE id = #{id}
     </update>
-    
+
+    <update id="updateUseCount">
+        UPDATE tag
+        SET use_count = use_count + #{increment}
+        WHERE id = #{id}
+    </update>
+
     <!-- 分页查询标签 -->
     <select id="selectByPage" resultMap="tagMap">
-        SELECT <include refid="columns"/>
+        SELECT
+        <include refid="columns"/>
         FROM tag
         WHERE deleted = 1
         ORDER BY sort ASC
         LIMIT #{offset}, #{pageSize}
     </select>
-    
+
+    <!-- 分页查询标签(后台) -->
+    <select id="selectByAdmin" resultMap="tagMap">
+        SELECT
+        <include refid="columns"/>
+        FROM tag
+        ORDER BY deleted DESC, create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
     <!-- 查询标签总数 -->
     <select id="countAll" resultType="long">
-        SELECT COUNT(*) FROM tag WHERE deleted = 1
+        SELECT COUNT(*) FROM tag
+        <where>
+            <if test="deleted != null and deleted != -1">
+                deleted = #{deleted}
+            </if>
+        </where>
     </select>
+
+
 </mapper>
