@@ -1,7 +1,9 @@
 package com.dawnbook.xxd.service;
 
+import com.dawnbook.xxd.dto.admin.CommentQueryDTO;
 import com.dawnbook.xxd.entity.model.Comment;
 import com.dawnbook.xxd.vo.ArticleCommentVO;
+import com.dawnbook.xxd.vo.CommentUserVO;
 
 import java.util.List;
 
@@ -71,4 +73,27 @@ public interface CommentService {
      * @return 点赞结果
      */
     boolean likeComment(Long id, Long userId);
+    
+
+    /**
+     * 管理员获取评论列表
+     * @param commentQueryDTO 查询参数
+     * @return 评论列表
+     */
+    List<CommentUserVO> getCommentsByAdmin(CommentQueryDTO commentQueryDTO);
+    
+    /**
+     * 获取评论总数
+     * @param commentQueryDTO 查询参数
+     * @return 评论总数
+     */
+    long getCommentCount(CommentQueryDTO commentQueryDTO);
+    
+    /**
+     * 审核评论
+     * @param id 评论ID
+     * @param status 审核状态
+     * @return 审核结果
+     */
+    boolean approveComment(Long id, int status);
 }

@@ -47,6 +47,26 @@
         WHERE id = #{articleId} AND deleted = 1
     </select>
 
+    <select id="selectBasicByIds" resultMap="articleMap">
+        SELECT <include refid="basicColumns"/>
+        FROM article
+        WHERE id IN
+        <foreach collection="articleIds" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+        AND deleted = 1
+    </select>
+
+    <select id="selectAllByIds" resultMap="articleMap">
+        SELECT <include refid="allColumns"/>
+        FROM article
+        WHERE id IN
+        <foreach collection="articleIds" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+        AND deleted = 1
+    </select>
+
     <select id="selectByUserId" resultMap="articleMap">
         SELECT <include refid="allColumns"/>
         FROM article

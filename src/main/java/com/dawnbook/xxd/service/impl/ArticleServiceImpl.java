@@ -431,7 +431,9 @@ public class ArticleServiceImpl implements ArticleService {
         if(queryDTO == null){
             throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
         }
-        List<Article> articles = articleMapper.selectByQueryWithPagination(queryDTO, queryDTO.getPageNum(), queryDTO.getPageSize());
+        Integer pageSize = queryDTO.getPageSize();
+        int offset = (queryDTO.getPageNum() - 1) * pageSize;
+        List<Article> articles = articleMapper.selectByQueryWithPagination(queryDTO, offset, pageSize);
         List<Long> userIdList = articles.stream().map(Article::getUserId).distinct().toList();
         List<User> users = userMapper.selectByIds(userIdList);
 
@@ -486,9 +488,13 @@ public class ArticleServiceImpl implements ArticleService {
         if (articleQueryDTO == null) {
             throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
         }
+
+        Integer pageSize = articleQueryDTO.getPageSize();
+        int offset = (articleQueryDTO.getPageNum() - 1) * pageSize;
+
         // 如果不使用缓存, 直接查询数据库
         if (!useCache) {
-            return articleMapper.selectByQueryWithPagination(articleQueryDTO, articleQueryDTO.getPageNum(), articleQueryDTO.getPageSize());
+            return articleMapper.selectByQueryWithPagination(articleQueryDTO, offset, pageSize);
         }
 
         String articleType = articleQueryDTO.getArticleType();
@@ -526,7 +532,7 @@ public class ArticleServiceImpl implements ArticleService {
             return data;
         }
 
-        data = articleMapper.selectByQueryWithPagination(articleQueryDTO, articleQueryDTO.getPageNum(), articleQueryDTO.getPageSize());
+        data = articleMapper.selectByQueryWithPagination(articleQueryDTO, offset, pageSize);
 
         if (data != null) {
             // 设置缓存
@@ -590,7 +596,8 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     private List<ArticleUserVO> getArticleUserVOList(ArticleQueryDTO articleQueryDTO) {
-        List<Article> articles = articleMapper.selectByQueryWithPagination(articleQueryDTO, articleQueryDTO.getPageNum(), articleQueryDTO.getPageSize());
+        int offset = (articleQueryDTO.getPageNum() - 1) * articleQueryDTO.getPageSize();
+        List<Article> articles = articleMapper.selectByQueryWithPagination(articleQueryDTO, offset, articleQueryDTO.getPageSize());
         if (articles == null || articles.isEmpty()) {
             return null;
         }

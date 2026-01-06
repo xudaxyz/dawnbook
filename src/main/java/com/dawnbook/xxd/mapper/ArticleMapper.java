@@ -151,4 +151,17 @@ public interface ArticleMapper {
      */
     boolean existsById(@NotNull Long articleId);
 
+    /**
+     * 根据文章ID列表查询文章(仅返回部分字段)
+     * @param articleIds 文章ID列表
+     * @return 文章列表(仅返回部分字段)
+     */
+    List<Article> selectBasicByIds(List<Long> articleIds);
+
+    /**
+     * 根据文章ID列表查询文章(返回所有字段)
+     * @param articleIds 文章ID列表
+     * @return 文章列表(返回所有字段)
+     */
+    List<Article> selectAllByIds(List<Long> articleIds);
 }

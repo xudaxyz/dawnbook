@@ -1,7 +1,10 @@
 package com.dawnbook.xxd.mapper;
 
+import com.dawnbook.xxd.dto.admin.CommentQueryDTO;
 import com.dawnbook.xxd.entity.model.Comment;
+import com.dawnbook.xxd.vo.CommentUserVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -70,7 +73,23 @@ public interface CommentMapper {
      * 更新评论点赞数
      *
      * @param id 评论ID
-     * @return 影响行数
      */
-    int updateLikeCount(Long id);
+    void updateLikeCount(Long id);
+
+    /**
+     * 管理员查询评论总数
+     *
+     * @param commentQueryDTO 查询参数
+     * @return 评论总数
+     */
+    long countByAdmin(@Param("query") CommentQueryDTO commentQueryDTO, @Param("deleted") Integer deleted);
+
+    /**
+     * 管理员根据条件查询评论列表
+     *
+     * @param commentQueryDTO 查询条件
+     * @return 评论列表
+     */
+    List<CommentUserVO> selectByAdminQuery(@Param("query") CommentQueryDTO commentQueryDTO, @Param("offset") int offset, @Param("limit") int limit );
+
 }

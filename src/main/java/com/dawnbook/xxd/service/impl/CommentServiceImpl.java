@@ -3,18 +3,20 @@ package com.dawnbook.xxd.service.impl;
 import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.constant.CommentStatus;
 import com.dawnbook.xxd.constant.DawnConstant;
+import com.dawnbook.xxd.converter.CommentVOConverter;
+import com.dawnbook.xxd.dto.admin.CommentQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.Comment;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleMapper;
 import com.dawnbook.xxd.mapper.CommentMapper;
-import com.dawnbook.xxd.converter.CommentVOConverter;
 import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.CommentService;
 import com.dawnbook.xxd.service.FileUrlService;
 import com.dawnbook.xxd.util.RedisUtils;
 import com.dawnbook.xxd.vo.ArticleCommentVO;
+import com.dawnbook.xxd.vo.CommentUserVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+
 
 /**
  * 评论Service实现类
@@ -77,10 +80,7 @@ public class CommentServiceImpl implements CommentService {
         // 使用MapStruct转换为ArticleCommentVO列表
         articleCommentVOList = commentVOConverter.toArticleCommentVOList(commentList);
 
-        List<Long> userIds = commentList.stream().map(Comment::getUserId).distinct().toList();
-        List<User> userList = userMapper.selectByIds(userIds);
-        // 将userList转换为map, 以userId为key
-        Map<Long, User> userMap = userList.stream().collect(Collectors.toMap(User::getId, user -> user));
+        Map<Long, User> userMap = extractUserMap(commentList);
 
         articleCommentVOList = articleCommentVOList.stream().peek(commentVO -> {
             User user = userMap.get(commentVO.getUserId());
@@ -213,7 +213,7 @@ public class CommentServiceImpl implements CommentService {
         deleteCommentAndReplies(id);
 
         // 减少文章评论数
-        articleMapper.updateCommentCount(comment.getArticleId(), 1);
+        articleMapper.updateCommentCount(comment.getArticleId(), -1);
         // 删除文章评论列表缓存, 确保数据一致性
         String cacheKey = COMMENT_ARTICLE_PREFIX + comment.getArticleId();
         redisUtils.delete(cacheKey);
@@ -230,7 +230,6 @@ public class CommentServiceImpl implements CommentService {
         // 使用队列存储待删除的评论ID
         Queue<Long> commentQueue = new LinkedList<>();
         commentQueue.offer(commentId);
-        LocalDateTime now = LocalDateTime.now();
 
         while (!commentQueue.isEmpty()) {
             Long currentId = commentQueue.poll();
@@ -243,12 +242,7 @@ public class CommentServiceImpl implements CommentService {
                 commentQueue.offer(reply.getId());
             }
 
-            // 执行软删除
-            Comment updateComment = new Comment();
-            updateComment.setId(currentId);
-            updateComment.setDeleted(0);
-            updateComment.setUpdateTime(now);
-            commentMapper.update(updateComment);
+            commentMapper.deleteById(currentId);
         }
     }
 
@@ -308,4 +302,48 @@ public class CommentServiceImpl implements CommentService {
         // 返回当前点赞状态: true表示已点赞, false表示取消点赞
         return !hasLiked;
     }
+
+    @Override
+    public List<CommentUserVO> getCommentsByAdmin(CommentQueryDTO commentQueryDTO) {
+        int offset = (commentQueryDTO.getPageNum() - 1) * commentQueryDTO.getPageSize();
+        return commentMapper.selectByAdminQuery(commentQueryDTO, offset, commentQueryDTO.getPageSize());
+    }
+
+
+    @Override
+    public long getCommentCount(CommentQueryDTO commentQueryDTO) {
+        return commentMapper.countByAdmin(commentQueryDTO, DawnConstant.ALL);
+    }
+
+    @Override
+    public boolean approveComment(Long id, int status) {
+        Comment comment = new Comment();
+        comment.setId(id);
+        comment.setStatus(status);
+        comment.setUpdateTime(LocalDateTime.now());
+
+        boolean result = commentMapper.update(comment) > 0;
+
+        if (result) {
+            // 清除相关缓存
+            Comment updatedComment = commentMapper.selectById(id);
+            if (updatedComment != null) {
+                String cacheKey = COMMENT_ARTICLE_PREFIX + updatedComment.getArticleId();
+                redisUtils.delete(cacheKey);
+            }
+        }
+
+        return result;
+    }
+
+
+    private Map<Long, User> extractUserMap(List<Comment> commentList) {
+        if (commentList == null || commentList.isEmpty()) {
+            return null;
+        }
+        List<Long> userIdList = commentList.stream().map(Comment::getUserId).distinct().toList();
+        List<User> userList = userMapper.selectByIds(userIdList);
+        return userList.stream().collect(Collectors.toMap(User::getId, user -> user));
+    }
+
 }

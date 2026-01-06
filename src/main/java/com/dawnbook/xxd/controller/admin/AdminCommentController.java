@@ -1,17 +1,18 @@
 package com.dawnbook.xxd.controller.admin;
 
-import com.dawnbook.xxd.annotation.CurrentUser;
-import com.dawnbook.xxd.annotation.RequireAuth;
-import com.dawnbook.xxd.common.Result;
+import com.dawnbook.xxd.annotation.RequireAdmin;
+import com.dawnbook.xxd.common.PageResult;
 import com.dawnbook.xxd.common.ResponseCode;
-import com.dawnbook.xxd.constant.UserRoleConstant;
-import com.dawnbook.xxd.dto.CommentDTO;
-import com.dawnbook.xxd.entity.model.Comment;
-import com.dawnbook.xxd.entity.model.User;
+import com.dawnbook.xxd.common.Result;
+import com.dawnbook.xxd.constant.CommentStatus;
+import com.dawnbook.xxd.dto.admin.CommentQueryDTO;
 import com.dawnbook.xxd.service.CommentService;
+import com.dawnbook.xxd.vo.CommentUserVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 后台评论Controller
@@ -20,79 +21,44 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/comment")
+@RequireAdmin
 public class AdminCommentController {
 
     private final CommentService commentService;
 
     /**
-     * 提交文章评论(需要登录)
+     * 获取评论列表
+     *
+     * @param commentQueryDTO 评论查询条件
+     * @return 评论列表
      */
-    @PostMapping("/add/{articleId}")
-    @RequireAuth
-    public Result<?> submitComment(@PathVariable Long articleId, @RequestBody CommentDTO commentDTO, @CurrentUser User currentUser) {
-        log.debug("currentUser: {}", currentUser.getUsername());
+    @GetMapping("/all")
+    public Result<PageResult<CommentUserVO>> getAdminComments(@ModelAttribute CommentQueryDTO commentQueryDTO) {
+        List<CommentUserVO> commentUserVOList = commentService.getCommentsByAdmin(commentQueryDTO);
+        long total = commentService.getCommentCount(commentQueryDTO);
 
-        // 创建评论对象
-        Comment comment = new Comment();
-        comment.setArticleId(articleId);
-        comment.setUserId(currentUser.getId());
-        comment.setContent(commentDTO.getContent());
-        comment.setParentId(commentDTO.getParentCommentId());
+        PageResult<CommentUserVO> pageResult = PageResult.build(commentUserVOList, total, commentQueryDTO.getPageNum(), commentQueryDTO.getPageSize());
+        return Result.success(pageResult);
+    }
 
-        // 调用评论服务创建评论
-        boolean success = commentService.createComment(comment);
+    /**
+     * 审核通过评论
+     */
+    @PutMapping("/approve/{id}")
+    public Result<?> approveComment(@PathVariable Long id) {
+        boolean success = commentService.approveComment(id, CommentStatus.PUBLISHED);
         if (success) {
             return Result.success();
         } else {
-            return Result.error(ResponseCode.COMMENT_CREATE_FAILED);
+            return Result.error(ResponseCode.COMMENT_APPROVE_FAILED);
         }
     }
 
     /**
-     * 更新评论(需要登录且是作者或管理员)
+     * 删除评论
      */
-    @PutMapping("/update/{id}")
-    @RequireAuth
-    public Result<Comment> updateComment(@PathVariable Long id, @RequestBody Comment comment, @CurrentUser User currentUser) {
-        // 检查评论是否存在
-        Comment existingComment = commentService.getCommentById(id);
-        if (existingComment == null) {
-            return Result.error(ResponseCode.COMMENT_NOT_FOUND);
-        }
-
-        // 检查权限：只有评论作者或管理员可以更新评论
-        if (!existingComment.getUserId().equals(currentUser.getId()) && !UserRoleConstant.ADMIN.equals(currentUser.getRole())) {
-            return Result.error(ResponseCode.COMMENT_UPDATE_FORBIDDEN);
-        }
-
-        comment.setId(id);
-        // 确保评论作者不能被修改
-        comment.setUserId(existingComment.getUserId());
-        boolean success = commentService.updateComment(comment);
-        if (success) {
-            return Result.success(comment);
-        } else {
-            return Result.error(ResponseCode.COMMENT_UPDATE_FAILED);
-        }
-    }
-
-    /**
-     * 删除评论(需要登录且是作者或管理员)
-     */
-    @DeleteMapping("/delete/{id}")
-    @RequireAuth
-    public Result<?> deleteComment(@PathVariable Long id, @CurrentUser User currentUser) {
-        // 检查评论是否存在
-        Comment existingComment = commentService.getCommentById(id);
-        if (existingComment == null) {
-            return Result.error(ResponseCode.COMMENT_NOT_FOUND);
-        }
-
-        // 检查权限: 只有评论作者或管理员可以删除评论
-        if (!UserRoleConstant.ADMIN.equals(currentUser.getRole()) && !existingComment.getUserId().equals(currentUser.getId())) {
-            return Result.error(ResponseCode.COMMENT_DELETE_FORBIDDEN);
-        }
-
+    @PostMapping("/delete/{id}")
+    public Result<?> deleteComment(@PathVariable Long id) {
         boolean success = commentService.deleteComment(id);
         if (success) {
             return Result.success();
@@ -102,58 +68,21 @@ public class AdminCommentController {
     }
 
     /**
-     * 评论点赞(需要登录)
+     * 批量删除评论
      */
-    @PostMapping("/like/{commentId}")
-    @RequireAuth
-    public Result<?> likeComment(@PathVariable Long commentId, @CurrentUser User currentUser) {
-        boolean success = commentService.likeComment(commentId, currentUser.getId());
-        if (success) {
-            return Result.success();
-        } else {
-            return Result.error(ResponseCode.COMMENT_LIKE_FAILED);
+    @PostMapping("/batch-delete")
+    public Result<?> batchDeleteComments(@RequestBody List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Result.error(ResponseCode.ILLEGAL_ARGUMENT);
         }
+
+        int successCount = 0;
+        for (Long id : ids) {
+            if (commentService.deleteComment(id)) {
+                successCount++;
+            }
+        }
+        return Result.success(ResponseCode.COMMENT_DELETED_SUCCESS, successCount);
     }
 
-    /**
-     * 回复评论(需要登录)
-     */
-    @RequireAuth
-    @PostMapping("/{articleId}/reply/{commentId}")
-    public Result<?> replyToComment(@PathVariable Long articleId, @PathVariable Long commentId, @RequestBody CommentDTO commentDTO, @CurrentUser User currentUser) {
-        // 检查被回复的评论是否存在
-        Comment parentComment = commentService.getCommentById(commentId);
-        if (parentComment == null) {
-            return Result.error(ResponseCode.COMMENT_NOT_FOUND);
-        }
-
-        // 创建回复评论对象
-        Comment reply = new Comment();
-        reply.setArticleId(articleId);
-        reply.setUserId(currentUser.getId());
-        reply.setContent(commentDTO.getContent());
-        reply.setParentId(commentId);
-
-        // 调用评论服务创建回复
-        boolean success = commentService.createComment(reply);
-        if (success) {
-            return Result.success();
-        } else {
-            return Result.error(ResponseCode.COMMENT_CREATE_FAILED);
-        }
-    }
-
-    /**
-     * 取消评论点赞(需要登录)
-     */
-    @PostMapping("/unlike/{commentId}")
-    @RequireAuth
-    public Result<?> unlikeComment(@PathVariable Long commentId, @CurrentUser User currentUser) {
-        boolean success = commentService.likeComment(commentId, currentUser.getId());
-        if (success) {
-            return Result.success();
-        } else {
-            return Result.error(ResponseCode.COMMENT_LIKE_FAILED);
-        }
-    }
 }

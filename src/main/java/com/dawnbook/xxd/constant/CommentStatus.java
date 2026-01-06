@@ -14,7 +14,11 @@ public class CommentStatus {
      */
     public static final Integer PUBLISHED = 1;
     /**
+     * 评论拒绝状态
+     */
+    public static final Integer REJECTED = 2;
+    /**
      * 评论删除状态
      */
-    public static final Integer DELETED = 2;
+    public static final Integer DELETED = 3;
 }

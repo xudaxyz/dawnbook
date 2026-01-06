@@ -16,32 +16,38 @@
     </resultMap>
 
     <sql id="columns">
-        id, article_id, user_id, parent_id, content, like_count, floor, status, deleted, create_time, update_time
+        id
+        , article_id, user_id, parent_id, content, like_count, floor, status, deleted, create_time, update_time
     </sql>
 
     <select id="selectById" resultMap="commentMap">
-        SELECT <include refid="columns"/>
+        SELECT
+        <include refid="columns"/>
         FROM comment
         WHERE id = #{id} AND deleted = 1
     </select>
 
     <select id="selectByArticleId" resultMap="commentMap">
-        SELECT <include refid="columns"/>
+        SELECT
+        <include refid="columns"/>
         FROM comment
         WHERE article_id = #{articleId} AND deleted = 1
         ORDER BY create_time ASC
     </select>
 
     <select id="selectByParentId" resultMap="commentMap">
-        SELECT <include refid="columns"/>
+        SELECT
+        <include refid="columns"/>
         FROM comment
         WHERE parent_id = #{parentId} AND deleted = 1
         ORDER BY create_time ASC
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO comment (article_id, user_id, parent_id, content, like_count, floor, status, deleted, create_time, update_time)
-        VALUES (#{articleId}, #{userId}, #{parentId}, #{content}, #{likeCount}, #{floor}, #{status}, #{deleted}, #{createTime}, #{updateTime})
+        INSERT INTO comment (article_id, user_id, parent_id, content, like_count, floor, status, deleted, create_time,
+                             update_time)
+        VALUES (#{articleId}, #{userId}, #{parentId}, #{content}, #{likeCount}, #{floor}, #{status}, #{deleted},
+                #{createTime}, #{updateTime})
     </insert>
 
     <update id="update">
@@ -58,18 +64,97 @@
     </update>
 
     <delete id="deleteById">
-        UPDATE comment SET deleted = 0 WHERE id = #{id}
+        DELETE FROM comment
+        WHERE id = #{id}
     </delete>
 
     <delete id="deleteByArticleId">
-        UPDATE comment SET deleted = 0 WHERE article_id = #{articleId}
+        UPDATE comment
+        SET deleted = 0
+        WHERE article_id = #{articleId}
     </delete>
 
     <update id="updateLikeCount">
-        UPDATE comment SET like_count = like_count + 1 WHERE id = #{id} AND deleted = 1
+        UPDATE comment
+        SET like_count = like_count + 1
+        WHERE id = #{id}
+          AND deleted = 1
     </update>
 
     <update id="updateCommentCount">
-        UPDATE comment SET comment_count = comment_count + #{increment} WHERE id = #{id} AND deleted = 1
+        UPDATE comment
+        SET comment_count = comment_count + #{increment}
+        WHERE id = #{id}
+          AND deleted = 1
     </update>
+
+    <resultMap id="commentUserVOMap" type="com.dawnbook.xxd.vo.CommentUserVO">
+        <id column="id" property="id"/>
+        <result column="article_id" property="articleId"/>
+        <result column="user_id" property="userId"/>
+        <result column="content" property="content"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="article_title" property="articleTitle"/>
+        <result column="nickname" property="nickname"/>
+        <result column="username" property="username"/>
+    </resultMap>
+
+    <select id="selectByAdminQuery" resultMap="commentUserVOMap">
+        SELECT
+        c.id ,
+        c.article_id,
+        c.user_id,
+        c.content,
+        c.like_count,
+        c.status,
+        c.create_time,
+        a.title AS article_title,
+        u.nickname,
+        u.username
+        FROM comment c
+        LEFT JOIN article a ON c.article_id = a.id
+        LEFT JOIN user u ON c.user_id = u.id
+        WHERE 1 = 1
+        <if test="query.articleTitle != null and query.articleTitle != ''">
+            AND a.title LIKE CONCAT('%', #{query.articleTitle}, '%')
+        </if>
+        <if test="query.nickname != null and query.nickname != ''">
+            AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
+        </if>
+        <if test="query.content != null and query.content != ''">
+            AND c.content LIKE CONCAT('%', #{query.content}, '%')
+        </if>
+        <if test="query.status != null">
+            AND c.status = #{query.status}
+        </if>
+        <if test="query.deleted != null and query.deleted != -1">
+            AND c.deleted = #{query.deleted}
+        </if>
+        ORDER BY c.create_time DESC
+        <if test="limit != null and offset != null">
+            LIMIT #{limit} OFFSET #{offset}
+        </if>
+    </select>
+
+    <select id="countByAdmin" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM comment c
+        LEFT JOIN article a ON c.article_id = a.id
+        LEFT JOIN user u ON c.user_id = u.id
+        WHERE c.deleted = 1
+        <if test="query.articleTitle != null and query.articleTitle != ''">
+            AND a.title LIKE CONCAT('%', #{query.articleTitle}, '%')
+        </if>
+        <if test="query.nickname != null and query.nickname != ''">
+            AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
+        </if>
+        <if test="query.status != null">
+            AND c.status = #{query.status}
+        </if>
+        <if test="deleted != null and deleted != -1">
+            AND c.deleted = #{deleted}
+        </if>
+    </select>
 </mapper>

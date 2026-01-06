@@ -41,14 +41,7 @@ public class TagServiceImpl implements TagService {
 
     @Override
     public Tag getTagByName(String name) {
-        Tag tag = tagMapper.selectByName(name, DawnConstant.NOT_DELETED);
-        if (tag == null) {
-            return null;
-        }
-        if (DawnConstant.DISABLED.equals(tag.getStatus())) {
-            throw new BusinessException(ResponseCode.TAG_DISABLED, tag.getName());
-        }
-        return tag;
+        return tagMapper.selectByName(name, DawnConstant.NOT_DELETED);
     }
 
     @Override
@@ -125,7 +118,7 @@ public class TagServiceImpl implements TagService {
         boolean result = tagMapper.update(tag) > 0;
         if (result) {
             // 更新标签后清除缓存, 确保数据一致性
-            redisUtils.delete(TAG_CACHE);
+            redisUtils.delete("allTags");
         }
         return result;
     }

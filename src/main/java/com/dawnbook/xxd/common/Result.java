@@ -53,6 +53,13 @@ public class Result<T> {
         return new Result<>(ResponseCode.SUCCESS.getCode(), message, null);
     }
 
+    /**
+     * 带自定义消息的成功响应(无数据)
+     */
+    public static <T> Result<T> success(ResponseCode responseCode, Object... args) {
+        return new Result<>(ResponseCode.SUCCESS.getCode(), responseCode.format(responseCode.getMessage(), args), null);
+    }
+
     // 静态方法, 错误响应
     public static <T> Result<T> error(int code, String message) {
         return new Result<>(code, message, null);

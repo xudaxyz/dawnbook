@@ -85,6 +85,8 @@ public enum ResponseCode {
     COMMENT_LIKE_FAILED(4005, "评论点赞失败"),
     COMMENT_DELETE_FORBIDDEN(4006, "禁止删除该评论"),
     COMMENT_UPDATE_FORBIDDEN(4007, "禁止更新该评论"),
+    COMMENT_APPROVE_FAILED(4008, "评论审核失败"),
+    COMMENT_DELETED_SUCCESS(4009, "成功删除'{}'条评论"),
 
     // 分类相关错误
     CATEGORY_NOT_FOUND(5001, "分类不存在"),
