@@ -60,6 +60,8 @@ public enum ResponseCode {
     CANNOT_DISABLE_OWN_ACCOUNT(2024, "无法禁用自己的账号"),
     INVALID_ROLE(2025, "无效的角色"),
     INVALID_STATUS(2026, "无效的状态"),
+    CANNOT_RESET_OWN_PASSWORD(2027, "请在后台个人中心重置自己的密码"),
+    RESET_PASSWORD_SUCCESS(2028, "重置密码成功, 新密码为'{}'"),
 
     // 文章相关错误
     ARTICLE_NOT_FOUND(3001, "文章不存在"),

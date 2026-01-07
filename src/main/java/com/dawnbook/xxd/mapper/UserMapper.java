@@ -1,12 +1,12 @@
 package com.dawnbook.xxd.mapper;
 
+import com.dawnbook.xxd.dto.UserQueryDTO;
 import com.dawnbook.xxd.entity.model.User;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 用户Mapper接口
@@ -35,6 +35,13 @@ public interface UserMapper {
     User selectByEmail(String email);
     
     /**
+     * 根据昵称查询用户
+     * @param nickname 昵称
+     * @return 用户对象
+     */
+    User selectByNickname(String nickname);
+    
+    /**
      * 查询所有用户
      * @return 用户列表
      */
@@ -42,19 +49,20 @@ public interface UserMapper {
     
     /**
      * 分页查询用户列表, 支持搜索和筛选
+     * @param userQueryDTO 查询参数
      * @param offset 偏移量
      * @param limit 限制数量
-     * @param params 查询参数
+     * @param deleted 是否删除
      * @return 用户列表
      */
-    List<User> selectUsersWithPagination(@Param("offset") int offset, @Param("limit") int limit, @Param("params") Map<String, Object> params);
+    List<User> selectUsersWithPagination(@Param("query") UserQueryDTO userQueryDTO, @Param("offset") int offset, @Param("limit") int limit, @Param("deleted") int deleted);
     
     /**
      * 统计用户数量, 支持搜索和筛选
-     * @param params 查询参数
+     * @param userQueryDTO 查询参数
      * @return 用户数量
      */
-    int countUsers(@Param("params") Map<String, Object> params);
+    int countUsers(@Param("query") UserQueryDTO userQueryDTO, @Param("deleted") int deleted);
     
     /**
      * 新增用户
@@ -137,4 +145,19 @@ public interface UserMapper {
      * @param increment 增加或减少的数量
      */
     void updateCollectCount(@Param("userId") Long userId, @Param("increment") int increment);
+    
+    /**
+     * 批量更新用户状态
+     * @param userIds 用户ID列表
+     * @param status 新状态
+     * @return 影响行数
+     */
+    int batchUpdateStatus(@Param("userIds") List<Long> userIds, @Param("status") Integer status);
+    
+    /**
+     * 批量删除用户
+     * @param userIds 用户ID列表
+     * @return 影响行数
+     */
+    int batchDelete(@Param("userIds") List<Long> userIds);
 }

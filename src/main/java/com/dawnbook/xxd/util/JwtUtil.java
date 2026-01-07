@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class JwtUtils {
+public class JwtUtil {
 
     private final JwtEncoder jwtEncoder;
 

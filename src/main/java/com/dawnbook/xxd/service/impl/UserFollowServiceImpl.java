@@ -6,7 +6,7 @@ import com.dawnbook.xxd.entity.model.UserFollow;
 import com.dawnbook.xxd.mapper.UserFollowMapper;
 import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.UserFollowService;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +23,7 @@ public class UserFollowServiceImpl implements UserFollowService {
 
     private final UserFollowMapper userFollowMapper;
     private final UserMapper userMapper;
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
 
     public static final String USER_ID_KEY = "user:id:";
 
@@ -52,8 +52,8 @@ public class UserFollowServiceImpl implements UserFollowService {
             // 更新被关注者的粉丝数
             userMapper.updateFollowerCount(followingId, 1);
             // 更新成功后清除缓存
-            redisUtils.delete(USER_ID_KEY + followerId);
-            redisUtils.delete(USER_ID_KEY + followingId);
+            redisUtil.delete(USER_ID_KEY + followerId);
+            redisUtil.delete(USER_ID_KEY + followingId);
         }
     }
 
@@ -76,8 +76,8 @@ public class UserFollowServiceImpl implements UserFollowService {
             userMapper.updateFollowerCount(followingId, -1);
 
             // 更新成功后清除缓存
-            redisUtils.delete(USER_ID_KEY + followerId);
-            redisUtils.delete(USER_ID_KEY + followingId);
+            redisUtil.delete(USER_ID_KEY + followerId);
+            redisUtil.delete(USER_ID_KEY + followingId);
         }
 
     }

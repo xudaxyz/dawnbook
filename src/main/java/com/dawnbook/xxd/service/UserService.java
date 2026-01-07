@@ -2,12 +2,10 @@ package com.dawnbook.xxd.service;
 
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.dto.UserQueryDTO;
-import com.dawnbook.xxd.common.PageResult;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 用户Service接口
@@ -34,22 +32,11 @@ public interface UserService {
     List<User> getAllUsers();
     
     /**
-     * 分页获取用户列表
-     * @param page 页码
-     * @param pageSize 每页大小
-     * @param params 查询参数
-     * @return 包含用户列表和总数的分页结果
-     */
-    PageResult<User> getUsersWithPagination(int page, int pageSize, Map<String, Object> params);
-    
-    /**
      * 分页获取用户列表(支持搜索和筛选)
-     * @param page 页码
-     * @param pageSize 每页大小
      * @param queryDTO 查询参数
      * @return 包含用户列表和总数的分页结果
      */
-    PageResult<User> getUsersWithPagination(int page, int pageSize, UserQueryDTO queryDTO);
+    List<User> getUsersWithPagination(UserQueryDTO queryDTO);
     
     /**
      * 更新用户信息
@@ -110,9 +97,8 @@ public interface UserService {
      * @param userId 用户ID
      * @param loginIp 登录IP
      * @param loginTime 登录时间
-     * @return 更新结果
      */
-    boolean updateLoginInfo(Long userId, String loginIp, LocalDateTime loginTime);
+    void updateLoginInfo(Long userId, String loginIp, LocalDateTime loginTime);
 
     /**
      * 根据用户ID列表查询用户
@@ -120,4 +106,42 @@ public interface UserService {
      * @return 用户列表
      */
     List<User> getUsersById(List<Long> userIdList);
+    
+    /**
+     * 重置用户密码
+     * @param userId 用户ID
+     * @param newPassword 新密码
+     * @return 重置结果
+     */
+    boolean resetUserPassword(Long userId, String newPassword);
+    
+    /**
+     * 批量更新用户状态
+     * @param userIds 用户ID列表
+     * @param status 新状态
+     * @return 更新结果
+     */
+    boolean batchUpdateUserStatus(List<Long> userIds, Integer status);
+    
+    /**
+     * 批量删除用户
+     * @param userIds 用户ID列表
+     * @return 删除结果
+     */
+    boolean batchDeleteUsers(List<Long> userIds);
+
+    /**
+     * 统计用户数量
+     * @param queryDTO 查询参数
+     * @return 用户数量
+     */
+    long getUsersCount(UserQueryDTO queryDTO);
+
+    /**
+     * 检查昵称是否存在
+     * @param nickname 昵称
+     * @return 是否存在
+     */
+    boolean isNicknameExists(String nickname);
+
 }

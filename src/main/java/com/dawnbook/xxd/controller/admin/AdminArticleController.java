@@ -8,12 +8,14 @@ import com.dawnbook.xxd.common.Result;
 import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.constant.UserRoleConstant;
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.exception.ForbiddenException;
 import com.dawnbook.xxd.service.ArticleService;
 import com.dawnbook.xxd.vo.ArticleManageVO;
+import com.dawnbook.xxd.vo.PendingArticleVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -103,15 +105,12 @@ public class AdminArticleController {
      */
     @GetMapping("/pending")
     @RequireAdmin
-    public Result<PageResult<Article>> getPendingArticles(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+    public Result<PageResult<PendingArticleVO>> getPendingArticles(@ModelAttribute AuditArticleQueryDTO auditArticleQueryDTO) {
         log.info("获取待审核文章列表");
-        // TODO
-//        List<Article> pendingArticles = articleService.getPendingArticles(pageNum, pageSize);
-//        int totalCount = articleService.getPendingArticlesCount();
-//        PageResult<Article> pageResult = PageResult.build(pendingArticles, (long) totalCount, pageNum, pageSize);
-        return Result.success();
+        List<PendingArticleVO> pendingArticles = articleService.getPendingArticles(auditArticleQueryDTO);
+        int totalCount = articleService.getPendingArticlesCount(auditArticleQueryDTO);
+        PageResult<PendingArticleVO> pageResult = PageResult.build(pendingArticles, (long) totalCount, auditArticleQueryDTO.getPageNum(), auditArticleQueryDTO.getPageSize());
+        return Result.success(pageResult);
     }
 
     /**

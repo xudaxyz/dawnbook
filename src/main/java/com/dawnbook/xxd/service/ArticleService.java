@@ -1,11 +1,13 @@
 package com.dawnbook.xxd.service;
 
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.vo.ArticleManageVO;
 import com.dawnbook.xxd.vo.ArticleUserVO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.Tag;
 import com.dawnbook.xxd.vo.ArticleDetailVO;
+import com.dawnbook.xxd.vo.PendingArticleVO;
 
 import java.util.List;
 
@@ -154,6 +156,7 @@ public interface ArticleService {
 
     /**
      * 搜索文章
+     *
      * @param articleQueryDto 文章查询条件
      * @return 文章列表
      */
@@ -161,33 +164,37 @@ public interface ArticleService {
 
     /**
      * 根据类型获取文章列表(支持最新、热门、推荐)
+     *
      * @param articleType 文章类型 (支持最新、热门、推荐)
-     * @param pageSize 每页大小
-     * @param pageNum 页码
+     * @param pageSize    每页大小
+     * @param pageNum     页码
      * @return 文章列表
      */
     List<ArticleUserVO> getArticlesByType(String articleType, int pageSize, int pageNum);
 
     /**
      * 根据分类ID获取文章用户列表
+     *
      * @param categoryId 分类ID
-     * @param pageSize 每页大小
-     * @param pageNum 页码
+     * @param pageSize   每页大小
+     * @param pageNum    页码
      * @return 文章用户列表
      */
     List<ArticleUserVO> getArticleUsersByCategory(Long categoryId, int pageSize, int pageNum);
 
     /**
      * 根据标签ID获取文章用户列表
-     * @param tagId 标签ID
+     *
+     * @param tagId    标签ID
      * @param pageSize 每页大小
-     * @param pageNum 页码
+     * @param pageNum  页码
      * @return 文章用户列表
      */
     List<ArticleUserVO> getArticleUsersByTag(Long tagId, int pageSize, int pageNum);
 
     /**
      * 获取文章列表
+     *
      * @param queryDTO 查询条件
      * @return 文章用户列表
      */
@@ -195,8 +202,25 @@ public interface ArticleService {
 
     /**
      * 获取文章列表
+     *
      * @param queryDTO 查询条件
      * @return 文章用户列表
      */
     List<ArticleManageVO> getArticleManageList(ArticleQueryDTO queryDTO);
+
+    /**
+     * 获取待审核文章列表
+     *
+     * @param auditArticleQueryDTO 查询条件
+     * @return 待审核文章列表
+     */
+    List<PendingArticleVO> getPendingArticles(AuditArticleQueryDTO auditArticleQueryDTO);
+
+    /**
+     * 获取待审核文章数量
+     *
+     * @param auditArticleQueryDTO 查询条件
+     * @return 待审核文章数量
+     */
+    int getPendingArticlesCount(AuditArticleQueryDTO auditArticleQueryDTO);
 }

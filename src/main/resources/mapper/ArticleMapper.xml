@@ -33,22 +33,27 @@
 
     <!-- 文章所有字段, 用于完整查询-->
     <sql id="allColumns">
-        id, title, content, summary, cover_image, user_id, category_id, view_count, like_count, comment_count, collect_count, share_count, status, top, visible, allow_forward, original, original_url, keywords, last_edit_time, deleted, create_time, update_time, publish_time
+        id, title, content, summary, cover_image, user_id, category_id, view_count, like_count, comment_count,
+        collect_count, share_count, status, top, visible, allow_forward, original, original_url, keywords,
+        last_edit_time, deleted, create_time, update_time, publish_time
     </sql>
 
     <!-- 文章基本字段, 用于列表查询-->
     <sql id="basicColumns">
-        id, title, summary, cover_image, user_id, category_id, view_count, like_count, comment_count, collect_count, share_count, status, top, visible, publish_time, deleted, create_time, update_time
+        id, title, summary, cover_image, user_id, category_id, view_count, like_count, comment_count, collect_count,
+        share_count, status, top, visible, publish_time, deleted, create_time, update_time
     </sql>
 
     <select id="selectById" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article
         WHERE id = #{articleId} AND deleted = 1
     </select>
 
     <select id="selectBasicByIds" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE id IN
         <foreach collection="articleIds" item="id" separator="," open="(" close=")">
@@ -58,7 +63,8 @@
     </select>
 
     <select id="selectAllByIds" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article
         WHERE id IN
         <foreach collection="articleIds" item="id" separator="," open="(" close=")">
@@ -68,21 +74,24 @@
     </select>
 
     <select id="selectByUserId" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article
         WHERE user_id = #{userId} AND deleted = 1
         ORDER BY create_time DESC
     </select>
 
     <select id="selectByCategoryId" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article
         WHERE category_id = #{categoryId} AND deleted = 1 AND status = 1
         ORDER BY create_time DESC
     </select>
 
     <select id="selectByTagId" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article a
         JOIN article_tag at ON a.id = at.article_id
         WHERE at.tag_id = #{tagId} AND a.deleted = 1 AND a.status = 1 AND at. deleted = 1
@@ -96,7 +105,8 @@
     </select>
 
     <select id="listRelatedByUserId" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
         ORDER BY create_time DESC
@@ -104,7 +114,8 @@
     </select>
 
     <select id="selectLatestArticles" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE status = 1 AND visible = 1 AND deleted = 1
         ORDER BY publish_time DESC
@@ -112,7 +123,8 @@
     </select>
 
     <select id="selectPopularArticles" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE status = 1 AND visible = 1 AND deleted = 1
         ORDER BY view_count DESC
@@ -120,14 +132,17 @@
     </select>
 
     <select id="searchArticles" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
-        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND status = 1 AND visible = 1 AND deleted = 1
+        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND status = 1 AND
+        visible = 1 AND deleted = 1
         ORDER BY create_time DESC
     </select>
 
     <select id="selectUserLatestArticles" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
         ORDER BY publish_time DESC
@@ -135,7 +150,8 @@
     </select>
 
     <select id="selectUserPopularArticles" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
         ORDER BY view_count DESC
@@ -143,15 +159,20 @@
     </select>
 
     <select id="selectPublishedArticles" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article
         WHERE status = 1 AND deleted = 1
         ORDER BY publish_time DESC
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO article (title, content, summary, cover_image, user_id, category_id, view_count, like_count, comment_count, collect_count, share_count, status, top, visible, allow_forward, original, original_url, keywords, last_edit_time, deleted, create_time, update_time, publish_time)
-        VALUES (#{title}, #{content}, #{summary}, #{coverImage}, #{userId}, #{categoryId}, #{viewCount}, #{likeCount}, #{commentCount}, #{collectCount}, #{shareCount}, #{status}, #{top}, #{visible}, #{allowForward}, #{original}, #{originalUrl}, #{keywords}, #{lastEditTime}, #{deleted}, #{createTime}, #{updateTime}, #{publishTime})
+        INSERT INTO article (title, content, summary, cover_image, user_id, category_id, view_count, like_count,
+        comment_count, collect_count, share_count, status, top, visible, allow_forward, original, original_url,
+        keywords, last_edit_time, deleted, create_time, update_time, publish_time)
+        VALUES (#{title}, #{content}, #{summary}, #{coverImage}, #{userId}, #{categoryId}, #{viewCount}, #{likeCount},
+        #{commentCount}, #{collectCount}, #{shareCount}, #{status}, #{top}, #{visible}, #{allowForward}, #{original},
+        #{originalUrl}, #{keywords}, #{lastEditTime}, #{deleted}, #{createTime}, #{updateTime}, #{publishTime})
     </insert>
 
     <update id="update">
@@ -207,7 +228,8 @@
     </delete>
 
     <select id="selectAll" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article
         WHERE deleted = 1
         <if test="params.status != null">
@@ -223,7 +245,8 @@
     </select>
 
     <select id="selectBasicArticles" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE deleted = 1 AND status = 1
         ORDER BY create_time DESC
@@ -231,7 +254,8 @@
     </select>
 
     <select id="selectBasicArticlesWithPagination" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE deleted = 1 AND status = 1
         ORDER BY publish_time DESC
@@ -239,7 +263,8 @@
     </select>
 
     <select id="selectPublishedArticlesWithPagination" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE deleted = 1 AND status = 1
         ORDER BY publish_time DESC
@@ -247,7 +272,8 @@
     </select>
 
     <select id="selectByCategoryIdWithPagination" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE category_id = #{categoryId} AND deleted = 1 AND status = 1
         ORDER BY publish_time DESC
@@ -255,15 +281,18 @@
     </select>
 
     <select id="searchArticlesWithPagination" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
-        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND deleted = 1 AND status = 1 AND visible = 1
+        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND deleted = 1 AND
+        status = 1 AND visible = 1
         ORDER BY create_time DESC
         LIMIT #{offset}, #{limit}
     </select>
-    
+
     <select id="selectArticlesByUserIdsWithPagination" resultMap="articleMap">
-        SELECT <include refid="basicColumns"/>
+        SELECT
+        <include refid="basicColumns"/>
         FROM article
         WHERE user_id IN
         <foreach collection="userIds" item="userId" open="(" separator="," close=")">
@@ -295,68 +324,54 @@
     <select id="selectTotalByKeyword" resultType="int">
         SELECT COUNT(1)
         FROM article
-        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND deleted = 1 AND status = 1 AND visible = 1
+        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND deleted = 1 AND
+        status = 1 AND visible = 1
     </select>
-    
+
     <!-- 获取用户文章总览数据 -->
     <select id="selectArticleOverview" resultType="map">
-        SELECT 
-            COUNT(*) AS total_articles,
-            SUM(view_count) AS total_views,
-            SUM(like_count) AS total_likes,
-            SUM(comment_count) AS total_comments,
-            SUM(collect_count) AS total_collects,
-            SUM(share_count) AS total_shares
+        SELECT
+        COUNT(*) AS total_articles,
+        SUM(view_count) AS total_views,
+        SUM(like_count) AS total_likes,
+        SUM(comment_count) AS total_comments,
+        SUM(collect_count) AS total_collects,
+        SUM(share_count) AS total_shares
         FROM article
         WHERE user_id = #{userId} AND deleted = 1
     </select>
-    
+
     <!-- 获取用户文章趋势数据 -->
     <select id="selectArticleTrend" resultType="map">
-        SELECT 
-            DATE(create_time) AS date,
-            COUNT(*) AS article_count,
-            SUM(view_count) AS view_count,
-            SUM(like_count) AS like_count,
-            SUM(comment_count) AS comment_count,
-            SUM(collect_count) AS collect_count,
-            SUM(share_count) AS share_count
+        SELECT
+        DATE(create_time) AS date,
+        COUNT(*) AS article_count,
+        SUM(view_count) AS view_count,
+        SUM(like_count) AS like_count,
+        SUM(comment_count) AS comment_count,
+        SUM(collect_count) AS collect_count,
+        SUM(share_count) AS share_count
         FROM article
         WHERE user_id = #{userId} AND deleted = 1 AND create_time >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
         GROUP BY DATE(create_time)
         ORDER BY date DESC
     </select>
-    
-    <!-- 获取待审核文章列表 -->
-    <select id="selectPendingArticles" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
-        FROM article
-        WHERE status = 3 AND deleted = 1
-        ORDER BY create_time DESC
-        LIMIT #{offset}, #{limit}
-    </select>
-    
-    <!-- 获取待审核文章总数 -->
-    <select id="selectPendingArticlesCount" resultType="int">
-        SELECT COUNT(*)
-        FROM article
-        WHERE status = 3 AND deleted = 1
-    </select>
 
-    <delete id="permanentlyDeleteById" >
+    <delete id="permanentlyDeleteById">
         DELETE FROM article where id = #{articleId}
     </delete>
-    
+
     <!-- 更新文章审核状态 -->
     <update id="updateArticleStatus">
         UPDATE article
         SET status = #{status}, update_time = NOW()
         WHERE id = #{id} AND deleted = 1
     </update>
-    
+
     <!-- 根据查询条件获取文章列表, 支持分页、状态筛选和搜索 -->
     <select id="selectArticlesByQuery" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article
         <!-- 回收站筛选 -->
         <if test="query.isRecycled != null and query.isRecycled == true">
@@ -392,7 +407,7 @@
             LIMIT #{query.pageSize} OFFSET #{query.offset}
         </if>
     </select>
-    
+
     <!-- 根据查询条件获取文章总数 -->
     <select id="selectTotalByQuery" resultType="int">
         SELECT COUNT(1)
@@ -425,10 +440,11 @@
             AND top = #{query.top}
         </if>
     </select>
-    
+
     <!-- 根据查询条件获取文章列表, 支持分页、状态筛选和搜索 -->
     <select id="selectByQueryWithPagination" resultMap="articleMap">
-        SELECT <include refid="allColumns"/>
+        SELECT
+        <include refid="allColumns"/>
         FROM article
         <!-- 回收站筛选 -->
         <if test="query.isRecycled != null and query.isRecycled == true">
@@ -462,4 +478,64 @@
         <!-- 分页 -->
         LIMIT #{limit} OFFSET #{offset}
     </select>
+
+    <resultMap id="pendingArticleVOMap" type="com.dawnbook.xxd.vo.PendingArticleVO">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="create_time" property="createTime"/>
+        <result column="status" property="status"/>
+        <result column="summary" property="summary"/>
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="nickname" property="nickname"/>
+    </resultMap>
+
+    <select id="selectPendingArticles" resultMap="pendingArticleVOMap">
+        SELECT
+        a.id,
+        a.title,
+        a.create_time,
+        a.status,
+        a.summary,
+        u.id AS user_id,
+        u.username,
+        u.nickname
+        FROM article a
+        INNER JOIN user u ON a.user_id = u.id
+        <where>
+            a.status = 2 and a.deleted = 1
+            <if test="query.title != null">
+                    AND a.title LIKE CONCAT('%', #{query.title}, '%')
+            </if>
+            <if test="query.username != null">
+                    AND u.username LIKE CONCAT('%', #{query.username}, '%')
+            </if>
+            <if test="query.nickname != null">
+                    AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
+            </if>
+        </where>
+        ORDER BY create_time ASC
+        <if test="offset != null and limit != null">
+            LIMIT #{limit} OFFSET #{offset}
+        </if>
+    </select>
+
+    <select id="selectPendingArticlesCount" resultType="int">
+        SELECT COUNT(1)
+        FROM article a
+        INNER JOIN user u ON a.user_id = u.id
+        <where>
+            a.status = 2 and a.deleted = 1
+            <if test="query.title != null">
+                AND a.title LIKE CONCAT('%', #{query.title}, '%')
+            </if>
+            <if test="query.username != null">
+                AND u.username LIKE CONCAT('%', #{query.username}, '%')
+            </if>
+            <if test="query.nickname != null">
+                AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
+            </if>
+        </where>
+    </select>
+
 </mapper>

@@ -7,6 +7,7 @@ import com.dawnbook.xxd.converter.ArticleDetailVOConverter;
 import com.dawnbook.xxd.converter.ArticleManageVOConverter;
 import com.dawnbook.xxd.converter.ArticleUserVOConverter;
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.Category;
 import com.dawnbook.xxd.entity.model.Tag;
@@ -20,10 +21,11 @@ import com.dawnbook.xxd.service.ArticleService;
 import com.dawnbook.xxd.service.ArticleTagService;
 import com.dawnbook.xxd.service.FileUrlService;
 import com.dawnbook.xxd.service.UserService;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.RedisUtil;
 import com.dawnbook.xxd.vo.ArticleDetailVO;
 import com.dawnbook.xxd.vo.ArticleManageVO;
 import com.dawnbook.xxd.vo.ArticleUserVO;
+import com.dawnbook.xxd.vo.PendingArticleVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -52,7 +54,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final ArticleTagService articleTagService;
     private final FileUrlService fileUrlService;
 
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
     private final ArticleDetailVOConverter articleDetailVOConverter;
     private final ArticleUserVOConverter ArticleUserVOConverter;
     private final ArticleManageVOConverter articleManageVOConverter;
@@ -85,7 +87,7 @@ public class ArticleServiceImpl implements ArticleService {
         String cacheKey = ARTICLE_CACHE_PREFIX + id;
 
         // 先从缓存中获取
-        Article article = redisUtils.get(cacheKey, Article.class);
+        Article article = redisUtil.get(cacheKey, Article.class);
         if (article != null) {
             // 确保封面图片URL是完整的
             fileUrlService.ensureArticleCoverIsFullUrl(article);
@@ -98,7 +100,7 @@ public class ArticleServiceImpl implements ArticleService {
             // 确保封面图片URL是完整的
             fileUrlService.ensureArticleCoverIsFullUrl(article);
             // 设置缓存, 过期时间1天
-            redisUtils.set(cacheKey, article, 1, TimeUnit.DAYS);
+            redisUtil.set(cacheKey, article, 1, TimeUnit.DAYS);
         }
         return article;
     }
@@ -344,7 +346,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 增加文章浏览量
         articleMapper.updateViewCount(articleId);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtils.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
     @Override
@@ -352,7 +354,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 更新文章点赞数
         articleMapper.updateLikeCount(articleId, increment);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtils.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
     @Override
@@ -360,7 +362,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 更新文章评论数
         articleMapper.updateCommentCount(articleId, increment);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtils.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
     @Override
@@ -368,7 +370,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 更新文章分享数
         articleMapper.updateShareCount(articleId, increment);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtils.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
 
@@ -460,6 +462,20 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    public List<PendingArticleVO> getPendingArticles(AuditArticleQueryDTO auditArticleQueryDTO) {
+
+        Integer pageNum = auditArticleQueryDTO.getPageNum();
+        Integer pageSize = auditArticleQueryDTO.getPageSize();
+        int offset = (pageNum - 1) * pageSize;
+        return articleMapper.selectPendingArticles(auditArticleQueryDTO, offset, pageSize);
+    }
+
+    @Override
+    public int getPendingArticlesCount(AuditArticleQueryDTO auditArticleQueryDTO) {
+        return articleMapper.selectPendingArticlesCount(auditArticleQueryDTO);
+    }
+
+    @Override
     public List<ArticleUserVO> searchArticles(ArticleQueryDTO articleQueryDto) {
         return getArticleUserVOByQuery(articleQueryDto, false);
     }
@@ -526,7 +542,7 @@ public class ArticleServiceImpl implements ArticleService {
         cacheKey += articleQueryDTO.getPageNum() + articleQueryDTO.getPageSize();
 
         // 先从缓存中获取
-        List<Article> data = redisUtils.get(cacheKey, new TypeReference<>() {
+        List<Article> data = redisUtil.get(cacheKey, new TypeReference<>() {
         });
         if (data != null) {
             return data;
@@ -536,7 +552,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         if (data != null) {
             // 设置缓存
-            redisUtils.set(cacheKey, data, 5L, TimeUnit.MINUTES);
+            redisUtil.set(cacheKey, data, 5L, TimeUnit.MINUTES);
         }
         return data;
     }
@@ -580,7 +596,7 @@ public class ArticleServiceImpl implements ArticleService {
         cacheKey += articleQueryDTO.getPageNum() + articleQueryDTO.getPageSize();
 
         // 先从缓存中获取
-        List<ArticleUserVO> data = redisUtils.get(cacheKey, new TypeReference<>() {
+        List<ArticleUserVO> data = redisUtil.get(cacheKey, new TypeReference<>() {
         });
         if (data != null) {
             return data;
@@ -590,7 +606,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         if (data != null) {
             // 设置缓存
-            redisUtils.set(cacheKey, data, 5L, TimeUnit.MINUTES);
+            redisUtil.set(cacheKey, data, 5L, TimeUnit.MINUTES);
         }
         return data;
     }
@@ -627,7 +643,7 @@ public class ArticleServiceImpl implements ArticleService {
      */
     private void clearArticleCache(Long articleId, Long userId) {
         // 清除单个文章缓存
-        redisUtils.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
         // 清除文章列表相关缓存
         clearArticleListCache();
         // 清除用户相关文章缓存
@@ -640,12 +656,12 @@ public class ArticleServiceImpl implements ArticleService {
      * 清除文章列表相关缓存
      */
     private void clearArticleListCache() {
-        redisUtils.delete(HOT_ARTICLES_CACHE_KEY);
-        redisUtils.deletePattern(ARTICLE_LIST_CACHE_PREFIX + "*");
-        redisUtils.deletePattern(LATEST_ARTICLE_LIST_CACHE_PREFIX + "*");
-        redisUtils.deletePattern(POPULAR_ARTICLE_LIST_CACHE_PREFIX + "*");
-        redisUtils.deletePattern(SEARCH_ARTICLE_LIST_CACHE_PREFIX + "*");
-        redisUtils.deletePattern(INDEX_ARTICLE_LIST_CACHE_PREFIX + "*");
+        redisUtil.delete(HOT_ARTICLES_CACHE_KEY);
+        redisUtil.deletePattern(ARTICLE_LIST_CACHE_PREFIX + "*");
+        redisUtil.deletePattern(LATEST_ARTICLE_LIST_CACHE_PREFIX + "*");
+        redisUtil.deletePattern(POPULAR_ARTICLE_LIST_CACHE_PREFIX + "*");
+        redisUtil.deletePattern(SEARCH_ARTICLE_LIST_CACHE_PREFIX + "*");
+        redisUtil.deletePattern(INDEX_ARTICLE_LIST_CACHE_PREFIX + "*");
     }
 
     /**
@@ -654,9 +670,9 @@ public class ArticleServiceImpl implements ArticleService {
      * @param userId 用户ID
      */
     private void clearUserArticleCache(Long userId) {
-        redisUtils.deletePattern(USER_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
-        redisUtils.deletePattern(USER_LATEST_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
-        redisUtils.deletePattern(USER_POPULAR_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
+        redisUtil.deletePattern(USER_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
+        redisUtil.deletePattern(USER_LATEST_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
+        redisUtil.deletePattern(USER_POPULAR_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
     }
 
 }

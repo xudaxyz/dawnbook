@@ -4,6 +4,8 @@ import com.dawnbook.xxd.common.PageRequest;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDateTime;
+
 /**
  * 用户查询请求DTO
  */
@@ -34,4 +36,13 @@ public class UserQueryDTO extends PageRequest {
      * 用户状态
      */
     private Integer status;
+    /**
+     * 开始时间
+     */
+    private LocalDateTime startTime;
+    
+    /**
+     * 结束时间
+     */
+    private LocalDateTime endTime;
 }

@@ -15,7 +15,8 @@ import com.dawnbook.xxd.security.UserDetailsImpl;
 import com.dawnbook.xxd.service.UserAuthService;
 import com.dawnbook.xxd.service.UserService;
 import com.dawnbook.xxd.util.IPUtil;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.NicknameUtil;
+import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,7 +40,7 @@ public class UserAuthServiceImpl implements UserAuthService {
 
     private final UserAuthMapper userAuthMapper;
 
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
 
     private final PasswordEncoder passwordEncoder;
 
@@ -60,7 +61,7 @@ public class UserAuthServiceImpl implements UserAuthService {
 
         // 先从缓存获取
         String key = USER_AUTH_TYPE_KEY + authType + ":" + authKey;
-        UserAuth userAuth = redisUtils.get(key, UserAuth.class);
+        UserAuth userAuth = redisUtil.get(key, UserAuth.class);
         if (userAuth != null) {
             return userAuth;
         }
@@ -70,7 +71,7 @@ public class UserAuthServiceImpl implements UserAuthService {
 
         // 查询结果不为空则存入缓存, 设置过期时间为1小时
         if (userAuth != null) {
-            redisUtils.set(key, userAuth, 1, TimeUnit.DAYS);
+            redisUtil.set(key, userAuth, 1, TimeUnit.DAYS);
         }
 
         return userAuth;
@@ -110,6 +111,11 @@ public class UserAuthServiceImpl implements UserAuthService {
         String encodePassword = passwordEncoder.encode(password);
         log.info("encode password: {}", encodePassword);
         newUser.setPassword(encodePassword);
+        
+        // 生成随机昵称
+        String randomNickname = NicknameUtil.generateNickname();
+        log.info("Generated random nickname: {}", randomNickname);
+        newUser.setNickname(randomNickname);
 
         // 创建UserAuth对象
         UserAuth newUserAuth = new UserAuth();
@@ -178,18 +184,18 @@ public class UserAuthServiceImpl implements UserAuthService {
         if (newUserAuth.getId() != null) {
             // 更新单个记录缓存
             String key = "userAuth:id:" + newUserAuth.getId();
-            redisUtils.set(key, newUserAuth, 1, TimeUnit.HOURS);
+            redisUtil.set(key, newUserAuth, 1, TimeUnit.HOURS);
 
             // 更新用户ID对应的认证信息列表缓存
             if (newUserAuth.getUserId() != null) {
                 String userKey = "userAuths:userId:" + newUserAuth.getUserId();
-                redisUtils.delete(userKey);
+                redisUtil.delete(userKey);
             }
 
             // 更新认证类型和标识对应的缓存
             if (newUserAuth.getAuthType() != null && StringUtils.hasText(newUserAuth.getAuthKey())) {
                 String typeKey = USER_AUTH_TYPE_KEY + newUserAuth.getAuthType() + ":" + newUserAuth.getAuthKey();
-                redisUtils.set(typeKey, newUserAuth, 1, TimeUnit.HOURS);
+                redisUtil.set(typeKey, newUserAuth, 1, TimeUnit.HOURS);
             }
         }
 
@@ -213,24 +219,24 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 更新成功后清除相关缓存
         if (result) {
             // 清除ID对应的缓存
-            redisUtils.delete("userAuth:id:" + userAuth.getId());
+            redisUtil.delete("userAuth:id:" + userAuth.getId());
 
             // 清除用户ID对应的认证信息列表缓存
             if (userAuth.getUserId() != null) {
-                redisUtils.delete("userAuths:userId:" + userAuth.getUserId());
+                redisUtil.delete("userAuths:userId:" + userAuth.getUserId());
             }
             if (oldUserAuth != null && oldUserAuth.getUserId() != null && !oldUserAuth.getUserId().equals(userAuth.getUserId())) {
-                redisUtils.delete("userAuths:userId:" + oldUserAuth.getUserId());
+                redisUtil.delete("userAuths:userId:" + oldUserAuth.getUserId());
             }
 
             // 清除认证类型和标识对应的缓存
             if (userAuth.getAuthType() != null && userAuth.getAuthKey() != null && StringUtils.hasText(userAuth.getAuthKey())) {
-                redisUtils.delete("userAuth:typeAndKey:" + userAuth.getAuthType() + ":" + userAuth.getAuthKey());
+                redisUtil.delete("userAuth:typeAndKey:" + userAuth.getAuthType() + ":" + userAuth.getAuthKey());
             }
             if (oldUserAuth != null &&
                     oldUserAuth.getAuthType() != null && oldUserAuth.getAuthKey() != null && StringUtils.hasText(oldUserAuth.getAuthKey()) &&
                     (!userAuth.getAuthType().equals(oldUserAuth.getAuthType()) || !userAuth.getAuthKey().equals(oldUserAuth.getAuthKey()))) {
-                redisUtils.delete("userAuth:typeAndKey:" + oldUserAuth.getAuthType() + ":" + oldUserAuth.getAuthKey());
+                redisUtil.delete("userAuth:typeAndKey:" + oldUserAuth.getAuthType() + ":" + oldUserAuth.getAuthKey());
             }
         }
 
@@ -251,17 +257,17 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 删除成功后清除相关缓存
         if (result) {
             // 清除ID对应的缓存
-            redisUtils.delete("userAuth:id:" + id);
+            redisUtil.delete("userAuth:id:" + id);
 
             // 清除用户ID对应的认证信息列表缓存
             if (userAuth != null && userAuth.getUserId() != null) {
-                redisUtils.delete("userAuths:userId:" + userAuth.getUserId());
+                redisUtil.delete("userAuths:userId:" + userAuth.getUserId());
             }
 
             // 清除认证类型和标识对应的缓存
             if (userAuth != null &&
                     userAuth.getAuthType() != null && StringUtils.hasText(userAuth.getAuthKey())) {
-                redisUtils.delete("userAuth:typeAndKey:" + userAuth.getAuthType() + ":" + userAuth.getAuthKey());
+                redisUtil.delete("userAuth:typeAndKey:" + userAuth.getAuthType() + ":" + userAuth.getAuthKey());
             }
         }
 
@@ -282,16 +288,16 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 删除成功后清除相关缓存
         if (result) {
             // 清除用户ID对应的认证信息列表缓存
-            redisUtils.delete("userAuths:userId:" + userId);
+            redisUtil.delete("userAuths:userId:" + userId);
 
             // 清除每个认证信息对应的缓存
             if (userAuths != null) {
                 for (UserAuth userAuth : userAuths) {
                     if (userAuth.getId() != null) {
-                        redisUtils.delete("userAuth:id:" + userAuth.getId());
+                        redisUtil.delete("userAuth:id:" + userAuth.getId());
                     }
                     if (userAuth.getAuthType() != null && userAuth.getAuthKey() != null && StringUtils.hasText(userAuth.getAuthKey())) {
-                        redisUtils.delete("userAuth:typeAndKey:" + userAuth.getAuthType() + ":" + userAuth.getAuthKey());
+                        redisUtil.delete("userAuth:typeAndKey:" + userAuth.getAuthType() + ":" + userAuth.getAuthKey());
                     }
                 }
             }
@@ -326,7 +332,7 @@ public class UserAuthServiceImpl implements UserAuthService {
             
             // 验证token是否在黑名单中
             String blacklistKey = "token:blacklist:" + refreshToken;
-            if (redisUtils.hasKey(blacklistKey)) {
+            if (redisUtil.hasKey(blacklistKey)) {
                 log.warn("Refresh token is in blacklist");
                 return null;
             }

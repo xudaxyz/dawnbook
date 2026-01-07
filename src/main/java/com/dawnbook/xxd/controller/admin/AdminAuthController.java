@@ -7,7 +7,7 @@ import com.dawnbook.xxd.dto.LoginDTO;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.security.UserDetailsImpl;
-import com.dawnbook.xxd.util.JwtUtils;
+import com.dawnbook.xxd.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -33,7 +33,7 @@ public class AdminAuthController {
 
     private final AuthenticationManager authenticationManager;
 
-    private final JwtUtils jwtUtils;
+    private final JwtUtil jwtUtil;
 
     /**
      * 管理员登录接口
@@ -64,8 +64,8 @@ public class AdminAuthController {
             return Result.error(ResponseCode.AUTH_USER_FAILED);
         }
         // 生成AccessToken和RefreshToken
-        String accessToken = jwtUtils.generateAccessToken(authentication);
-        String refreshToken = jwtUtils.generateRefreshToken(authentication);
+        String accessToken = jwtUtil.generateAccessToken(authentication);
+        String refreshToken = jwtUtil.generateRefreshToken(authentication);
 
         // 构建响应
         Map<String, Object> response = new HashMap<>();

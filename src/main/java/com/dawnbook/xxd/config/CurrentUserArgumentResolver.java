@@ -2,7 +2,7 @@ package com.dawnbook.xxd.config;
 
 import com.dawnbook.xxd.annotation.CurrentUser;
 import com.dawnbook.xxd.entity.model.User;
-import com.dawnbook.xxd.util.UserUtils;
+import com.dawnbook.xxd.util.UserUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.MethodParameter;
@@ -41,7 +41,7 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
         log.debug("Resolving current user argument, required: {}", required);
 
         // 获取当前登录用户
-        User user = UserUtils.getCurrentUserWithSecurity();
+        User user = UserUtil.getCurrentUserWithSecurity();
 
         log.debug("Current user resolved: {}", user != null ? user.getUsername() : "null");
 

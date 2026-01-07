@@ -11,6 +11,7 @@ import com.dawnbook.xxd.dto.UserQueryDTO;
 import com.dawnbook.xxd.dto.admin.UserModifyDTO;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.service.UserService;
+import com.dawnbook.xxd.util.PasswordUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -52,19 +53,18 @@ public class AdminUserController {
      * @return 用户列表和分页信息
      */
     @GetMapping("/all")
-    public Result<PageResult<User>> getAllUsers(UserQueryDTO queryDTO) {
-        // 调用服务层直接获取分页结果
-        PageResult<User> pageResult = userService.getUsersWithPagination(
-                queryDTO.getPageNum(),
-                queryDTO.getPageSize(),
-                queryDTO
-        );
+    public Result<PageResult<User>> getAllUsers(@ModelAttribute UserQueryDTO queryDTO) {
+        // 调用服务层获取用户相关信息
+        List<User> userList = userService.getUsersWithPagination(queryDTO);
+
+        if (userList != null && !userList.isEmpty()) {
+            userList.forEach(user -> user.setPassword(null));
+        }
+        long total = userService.getUsersCount(queryDTO);
 
         // 安全处理: 不返回密码等敏感信息
-        List<User> users = pageResult.getRecord();
-        if (users != null && !users.isEmpty()) {
-            users.forEach(user -> user.setPassword(null));
-        }
+
+        PageResult<User> pageResult = PageResult.build(userList, total, queryDTO.getPageNum(), queryDTO.getPageSize());
 
         return Result.success(pageResult);
     }
@@ -79,7 +79,6 @@ public class AdminUserController {
      */
     @PutMapping("/{userId}/role")
     public Result<?> updateUserRole(@PathVariable Long userId, @RequestBody UserModifyDTO userModifyDTO, @CurrentUser User currentUser) {
-
         // 不能修改自己的角色: 例如无法将自己的管理员身份修改成非管理员身份
         if (currentUser.getId().equals(userId)) {
             return Result.error(ResponseCode.CANNOT_MODIFY_OWN_ROLE);
@@ -107,9 +106,9 @@ public class AdminUserController {
     /**
      * 管理员更新用户状态
      *
-     * @param userId      用户ID
-     * @param userModifyDTO   用户修改信息
-     * @param currentUser 当前登录用户
+     * @param userId        用户ID
+     * @param userModifyDTO 用户修改信息
+     * @param currentUser   当前登录用户
      * @return 更新结果
      */
     @PutMapping("/{userId}/status")
@@ -153,4 +152,119 @@ public class AdminUserController {
             return Result.error(ResponseCode.USER_DELETE_FAILED);
         }
     }
+
+    /**
+     * 管理员重置用户密码
+     *
+     * @param userId      用户ID
+     * @param currentUser 当前登录用户
+     * @return 重置结果
+     */
+    @PutMapping("/{userId}/password/reset")
+    public Result<?> resetUserPassword(@PathVariable Long userId, @CurrentUser User currentUser) {
+        // 不能重置自己的密码(应该使用个人中心的密码修改功能)
+        if (currentUser.getId().equals(userId)) {
+            return Result.error(ResponseCode.CANNOT_RESET_OWN_PASSWORD);
+        }
+
+        // 生成随机密码
+        String randomPassword = PasswordUtil.generateRandomPassword(8);
+        boolean success = userService.resetUserPassword(userId, randomPassword);
+
+        if (success) {
+            return Result.success(ResponseCode.RESET_PASSWORD_SUCCESS, randomPassword);
+        } else {
+            return Result.error(ResponseCode.USER_UPDATE_FAILED);
+        }
+    }
+
+    /**
+     * 获取用户详情
+     *
+     * @param userId 用户ID
+     * @return 用户详情
+     */
+    @GetMapping("/{userId}/detail")
+    public Result<User> getUserDetail(@PathVariable Long userId) {
+        User user = userService.getUserById(userId);
+        if (user == null) {
+            return Result.error(ResponseCode.USER_NOT_FOUND);
+        }
+        user.setPassword(null); // 不返回密码
+        return Result.success(user);
+    }
+
+    /**
+     * 更新用户信息
+     *
+     * @param userId      用户ID
+     * @param user        用户信息
+     * @param currentUser 当前登录用户
+     * @return 更新结果
+     */
+    @PutMapping("/{userId}/update")
+    public Result<?> updateUser(@PathVariable Long userId, @RequestBody User user, @CurrentUser User currentUser) {
+        // 不能修改自己的角色
+        if (currentUser.getId().equals(userId)) {
+            user.setRole(currentUser.getRole());
+        }
+
+        user.setId(userId);
+        boolean success = userService.updateUser(user);
+        if (success) {
+            return Result.success();
+        } else {
+            return Result.error(ResponseCode.USER_UPDATE_FAILED);
+        }
+    }
+
+    /**
+     * 批量更新用户状态
+     *
+     * @param userIds     用户ID列表
+     * @param status      新状态
+     * @param currentUser 当前登录用户
+     * @return 更新结果
+     */
+    @PutMapping("/batch/status")
+    public Result<?> batchUpdateUserStatus(@RequestParam List<Long> userIds, @RequestParam Integer status, @CurrentUser User currentUser) {
+        // 移除当前用户ID，防止禁用自己
+        userIds.remove(currentUser.getId());
+
+        if (userIds.isEmpty()) {
+            return Result.error(ResponseCode.WRONG_ARGUMENT);
+        }
+
+        boolean success = userService.batchUpdateUserStatus(userIds, status);
+        if (success) {
+            return Result.success();
+        } else {
+            return Result.error(ResponseCode.USER_UPDATE_FAILED);
+        }
+    }
+
+    /**
+     * 批量删除用户
+     *
+     * @param userIds     用户ID列表
+     * @param currentUser 当前登录用户
+     * @return 删除结果
+     */
+    @DeleteMapping("/batch")
+    public Result<?> batchDeleteUsers(@RequestParam List<Long> userIds, @CurrentUser User currentUser) {
+        // 移除当前用户ID，防止删除自己
+        userIds.remove(currentUser.getId());
+
+        if (userIds.isEmpty()) {
+            return Result.error(ResponseCode.WRONG_ARGUMENT);
+        }
+
+        boolean success = userService.batchDeleteUsers(userIds);
+        if (success) {
+            return Result.success();
+        } else {
+            return Result.error(ResponseCode.USER_DELETE_FAILED);
+        }
+    }
+
 }

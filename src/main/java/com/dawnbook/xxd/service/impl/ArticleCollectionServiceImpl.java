@@ -7,7 +7,7 @@ import com.dawnbook.xxd.mapper.ArticleCollectionMapper;
 import com.dawnbook.xxd.mapper.ArticleMapper;
 import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.ArticleCollectionService;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +25,7 @@ public class ArticleCollectionServiceImpl implements ArticleCollectionService {
     private final ArticleCollectionMapper articleCollectionMapper;
     private final ArticleMapper articleMapper;
     private final UserMapper userMapper;
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -52,8 +52,8 @@ public class ArticleCollectionServiceImpl implements ArticleCollectionService {
         // 更新用户文章数
         userMapper.updateCollectCount(userId, 1);
         // 清除文章和用户缓存
-        redisUtils.delete("article:" + articleId);
-        redisUtils.delete("user:id:" + userId);
+        redisUtil.delete("article:" + articleId);
+        redisUtil.delete("user:id:" + userId);
         return true;
     }
 
@@ -72,7 +72,7 @@ public class ArticleCollectionServiceImpl implements ArticleCollectionService {
         // 更新用户文章数
         userMapper.updateCollectCount(userId, -1);
         // 清除文章缓存
-        redisUtils.delete("article:" + articleId);
+        redisUtil.delete("article:" + articleId);
         return true;
     }
 

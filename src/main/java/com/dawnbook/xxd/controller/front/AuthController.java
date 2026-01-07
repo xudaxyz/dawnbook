@@ -12,8 +12,8 @@ import com.dawnbook.xxd.service.CaptchaService;
 import com.dawnbook.xxd.service.UserAuthService;
 import com.dawnbook.xxd.service.UserService;
 import com.dawnbook.xxd.util.IPUtil;
-import com.dawnbook.xxd.util.JwtUtils;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.JwtUtil;
+import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -41,11 +41,11 @@ public class AuthController {
 
     private final UserService userService;
 
-    private final JwtUtils jwtUtils;
+    private final JwtUtil jwtUtil;
 
     private final CaptchaService captchaService;
 
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
 
 
     /**
@@ -73,8 +73,8 @@ public class AuthController {
         }
 
         // 生成AccessToken和RefreshToken
-        String accessToken = jwtUtils.generateAccessToken(authentication);
-        String refreshToken = jwtUtils.generateRefreshToken(authentication);
+        String accessToken = jwtUtil.generateAccessToken(authentication);
+        String refreshToken = jwtUtil.generateRefreshToken(authentication);
 
         // 安全处理：不返回密码
         User user = userDetails.getUser();
@@ -180,7 +180,7 @@ public class AuthController {
             // 生成新的AccessToken
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.getAuthorities());
-            String newAccessToken = jwtUtils.generateAccessToken(authentication);
+            String newAccessToken = jwtUtil.generateAccessToken(authentication);
 
             // 构建响应
             Map<String, Object> response = new HashMap<>();
@@ -211,10 +211,10 @@ public class AuthController {
             if (accessToken != null && !accessToken.isEmpty()) {
                 // 解析token获取过期时间
                 String blacklistKey = "token:blacklist:" + accessToken;
-                long expirationTime = jwtUtils.getAccessTokenExpirationTime();
+                long expirationTime = jwtUtil.getAccessTokenExpirationTime();
 
                 // 将token添加到黑名单, 过期时间与token的过期时间一致
-                redisUtils.set(blacklistKey, "1", expirationTime);
+                redisUtil.set(blacklistKey, "1", expirationTime);
                 log.info("Token added to blacklist: {}", accessToken);
             }
 

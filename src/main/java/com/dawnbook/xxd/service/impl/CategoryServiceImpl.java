@@ -4,7 +4,7 @@ import com.dawnbook.xxd.constant.DawnConstant;
 import com.dawnbook.xxd.entity.model.Category;
 import com.dawnbook.xxd.mapper.CategoryMapper;
 import com.dawnbook.xxd.service.CategoryService;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,14 +23,14 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryMapper categoryMapper;
 
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
 
     @Override
     public Category getCategoryById(Long id) {
         // 生成缓存键
         String key = "category:" + id;
         // 先从缓存中获取
-        Category category = redisUtils.get(key, new TypeReference<>() {});
+        Category category = redisUtil.get(key, new TypeReference<>() {});
         if (category != null) {
             return category;
         }
@@ -38,7 +38,7 @@ public class CategoryServiceImpl implements CategoryService {
         category = categoryMapper.selectById(id);
         // 将查询到的数据放入缓存
         if (category != null) {
-            redisUtils.set(key, category, 7, TimeUnit.DAYS);
+            redisUtil.set(key, category, 7, TimeUnit.DAYS);
         }
         return category;
     }
@@ -47,14 +47,14 @@ public class CategoryServiceImpl implements CategoryService {
     public List<Category> getAllCategories() {
         //先从缓存中获取
         String key = "allCategories";
-        List<Category> categories = redisUtils.get(key, new TypeReference<>() {});
+        List<Category> categories = redisUtil.get(key, new TypeReference<>() {});
         if (categories != null && !categories.isEmpty()) {
             return categories;
         }
         categories = categoryMapper.selectAll();
         // 将查询到的数据放入缓存中
         if (categories != null && !categories.isEmpty()) {
-            redisUtils.set(key, categories, 30, TimeUnit.DAYS);
+            redisUtil.set(key, categories, 30, TimeUnit.DAYS);
         }
 
         return categories;
@@ -65,7 +65,7 @@ public class CategoryServiceImpl implements CategoryService {
         // 生成缓存键
         String key = "subCategories:" + parentId;
         // 先从缓存中获取
-        List<Category> categories = redisUtils.get(key, new TypeReference<>() {});
+        List<Category> categories = redisUtil.get(key, new TypeReference<>() {});
         if (categories != null) {
             return categories;
         }
@@ -73,7 +73,7 @@ public class CategoryServiceImpl implements CategoryService {
         categories = categoryMapper.selectByParentId(parentId);
         // 将查询到的数据放入缓存
         if (categories != null) {
-            redisUtils.set(key, categories, 7, TimeUnit.DAYS);
+            redisUtil.set(key, categories, 7, TimeUnit.DAYS);
         }
         return categories;
     }
@@ -92,11 +92,11 @@ public class CategoryServiceImpl implements CategoryService {
         boolean result = categoryMapper.insert(category) > 0;
         if (result) {
             // 创建分类后清除相关缓存, 确保数据一致性
-            redisUtils.delete("allCategories");
-            redisUtils.delete("categoryCount");
+            redisUtil.delete("allCategories");
+            redisUtil.delete("categoryCount");
             // 如果是子分类，清除对应父分类的子分类缓存
             if (category.getParentId() != null && category.getParentId() > 0) {
-                redisUtils.delete("subCategories:" + category.getParentId());
+                redisUtil.delete("subCategories:" + category.getParentId());
             }
         }
         return result;
@@ -109,18 +109,18 @@ public class CategoryServiceImpl implements CategoryService {
         boolean result = categoryMapper.update(category) > 0;
         if (result) {
             // 更新分类后清除相关缓存, 确保数据一致性
-            redisUtils.delete("allCategories");
-            redisUtils.delete("categoryCount");
+            redisUtil.delete("allCategories");
+            redisUtil.delete("categoryCount");
             // 清除该分类的缓存
-            redisUtils.delete("category:" + category.getId());
+            redisUtil.delete("category:" + category.getId());
             // 清除该分类的子分类缓存
-            redisUtils.delete("subCategories:" + category.getId());
+            redisUtil.delete("subCategories:" + category.getId());
             // 如果是子分类，清除对应父分类的子分类缓存
             if (category.getParentId() != null && category.getParentId() > 0) {
-                redisUtils.delete("subCategories:" + category.getParentId());
+                redisUtil.delete("subCategories:" + category.getParentId());
             }
             // 清除分页缓存
-            redisUtils.deletePattern("categories:page:*");
+            redisUtil.deletePattern("categories:page:*");
         }
         return result;
     }
@@ -145,20 +145,20 @@ public class CategoryServiceImpl implements CategoryService {
         
         if (result) {
             // 删除分类后清除相关缓存, 确保数据一致性
-            redisUtils.delete("allCategories");
-            redisUtils.delete("categoryCount");
+            redisUtil.delete("allCategories");
+            redisUtil.delete("categoryCount");
             // 清除该分类的缓存
-            redisUtils.delete("category:" + id);
+            redisUtil.delete("category:" + id);
             // 清除该分类的子分类缓存
-            redisUtils.delete("subCategories:" + id);
+            redisUtil.delete("subCategories:" + id);
             // 获取分类信息，检查是否为子分类
             Category category = categoryMapper.selectById(id);
             if (category != null && category.getParentId() != null && category.getParentId() > 0) {
                 // 如果是子分类，清除对应父分类的子分类缓存
-                redisUtils.delete("subCategories:" + category.getParentId());
+                redisUtil.delete("subCategories:" + category.getParentId());
             }
             // 清除分页缓存
-            redisUtils.deletePattern("categories:page:*");
+            redisUtil.deletePattern("categories:page:*");
         }
         return result;
     }
@@ -170,7 +170,7 @@ public class CategoryServiceImpl implements CategoryService {
         // 生成缓存键
         String key = "categories:page:" + pageNum + ":size:" + pageSize;
         // 先从缓存中获取
-        List<Category> categories = redisUtils.get(key, new TypeReference<>() {});
+        List<Category> categories = redisUtil.get(key, new TypeReference<>() {});
         if (categories != null) {
             return categories;
         }
@@ -178,7 +178,7 @@ public class CategoryServiceImpl implements CategoryService {
         categories = categoryMapper.selectByPage(offset, pageSize);
         // 将查询到的数据放入缓存，缓存时间1小时
         if (categories != null) {
-            redisUtils.set(key, categories, 1, TimeUnit.HOURS);
+            redisUtil.set(key, categories, 1, TimeUnit.HOURS);
         }
         return categories;
     }
@@ -188,14 +188,14 @@ public class CategoryServiceImpl implements CategoryService {
         // 生成缓存键
         String key = "categoryCount";
         // 先从缓存中获取
-        Long count = redisUtils.get(key, new TypeReference<>() {});
+        Long count = redisUtil.get(key, new TypeReference<>() {});
         if (count != null) {
             return count;
         }
         // 缓存不存在，从数据库查询
         count = categoryMapper.countAll();
         // 将查询到的数据放入缓存，缓存时间1小时
-        redisUtils.set(key, count, 1, TimeUnit.HOURS);
+        redisUtil.set(key, count, 1, TimeUnit.HOURS);
         return count;
     }
 
@@ -208,11 +208,11 @@ public class CategoryServiceImpl implements CategoryService {
         // 执行更新
         int result = categoryMapper.updateArticleCount(id, increment);
         // 清除相关缓存
-        redisUtils.delete("allCategories");
-        redisUtils.delete("category:" + id);
-        redisUtils.delete("subCategories:*");
-        redisUtils.delete("categoryCount");
-        redisUtils.deletePattern("categories:page:*");
+        redisUtil.delete("allCategories");
+        redisUtil.delete("category:" + id);
+        redisUtil.delete("subCategories:*");
+        redisUtil.delete("categoryCount");
+        redisUtil.deletePattern("categories:page:*");
         return result > 0;
     }
 }

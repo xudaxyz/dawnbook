@@ -16,13 +16,13 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
-public class RedisUtils {
+public class RedisUtil {
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
 
     // 初始化时确保ObjectMapper配置正确
-    public RedisUtils(RedisTemplate<String, Object> redisTemplate) {
+    public RedisUtil(RedisTemplate<String, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
         // 创建并配置专用的ObjectMapper
         this.objectMapper = JsonMapper.builder().build();

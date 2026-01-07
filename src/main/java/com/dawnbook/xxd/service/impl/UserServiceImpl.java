@@ -1,7 +1,7 @@
 package com.dawnbook.xxd.service.impl;
 
-import com.dawnbook.xxd.common.PageResult;
 import com.dawnbook.xxd.common.ResponseCode;
+import com.dawnbook.xxd.constant.DawnConstant;
 import com.dawnbook.xxd.constant.UserRoleConstant;
 import com.dawnbook.xxd.dto.UserQueryDTO;
 import com.dawnbook.xxd.entity.model.User;
@@ -10,7 +10,7 @@ import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.FileUrlService;
 import com.dawnbook.xxd.service.MinioService;
 import com.dawnbook.xxd.service.UserService;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,7 +35,7 @@ public class UserServiceImpl implements UserService {
 
     private final PasswordEncoder passwordEncoder;
 
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
 
     private final MinioService minioService;
 
@@ -48,7 +48,7 @@ public class UserServiceImpl implements UserService {
     public User getUserById(Long id) {
         // 先从缓存获取
         String key = USER_ID_KEY + id;
-        User user = redisUtils.get(key, User.class);
+        User user = redisUtil.get(key, User.class);
         if (user != null) {
             // 从缓存获取后，动态生成新的预签名URL
             fileUrlService.ensureUserAvatarIsFullUrl(user);
@@ -65,7 +65,7 @@ public class UserServiceImpl implements UserService {
         User userForCache = copyUserForCache(user);
 
         // 存入缓存
-        redisUtils.set(key, userForCache, 7, TimeUnit.DAYS);
+        redisUtil.set(key, userForCache, 7, TimeUnit.DAYS);
 
         // 确保返回的user对象的avatar是完整URL
         fileUrlService.ensureUserAvatarIsFullUrl(user);
@@ -77,7 +77,7 @@ public class UserServiceImpl implements UserService {
     public User getUserByUsername(String username) {
         // 先从缓存获取
         String key = USERNAME_KEY + username;
-        User user = redisUtils.get(key, User.class);
+        User user = redisUtil.get(key, User.class);
         if (user != null) {
             // 从缓存获取后，动态生成新的预签名URL
             fileUrlService.ensureUserAvatarIsFullUrl(user);
@@ -92,7 +92,7 @@ public class UserServiceImpl implements UserService {
             // 保存原始用户信息到缓存(不包含预签名URL)
             User userForCache = copyUserForCache(user);
             // 存入缓存
-            redisUtils.set(key, userForCache, 7, TimeUnit.DAYS);
+            redisUtil.set(key, userForCache, 7, TimeUnit.DAYS);
 
             // 确保返回的user对象的avatar是完整URL
             fileUrlService.ensureUserAvatarIsFullUrl(user);
@@ -186,9 +186,9 @@ public class UserServiceImpl implements UserService {
 
         // 更新成功后清除缓存
         if (result && user.getId() != null) {
-            redisUtils.delete(USER_ID_KEY + user.getId());
+            redisUtil.delete(USER_ID_KEY + user.getId());
             if (user.getUsername() != null) {
-                redisUtils.delete(USERNAME_KEY + user.getUsername());
+                redisUtil.delete(USERNAME_KEY + user.getUsername());
             }
         }
 
@@ -213,9 +213,9 @@ public class UserServiceImpl implements UserService {
 
         // 删除成功后清除缓存
         if (result) {
-            redisUtils.delete(USER_ID_KEY + id);
+            redisUtil.delete(USER_ID_KEY + id);
             if (user.getUsername() != null) {
-                redisUtils.delete(USERNAME_KEY + user.getUsername());
+                redisUtil.delete(USERNAME_KEY + user.getUsername());
             }
         }
 
@@ -226,7 +226,7 @@ public class UserServiceImpl implements UserService {
     public void updateUserArticleCount(Long userId, int i) {
         userMapper.updateArticleCount(userId, i);
         // 更新用户文章数量后清除缓存, 确保数据一致性
-        redisUtils.delete(USER_ID_KEY + userId);
+        redisUtil.delete(USER_ID_KEY + userId);
     }
 
     @Override
@@ -265,9 +265,9 @@ public class UserServiceImpl implements UserService {
         }
         log.info("用户密码更新成功, 用户ID：{}", userId);
         // 更新成功后清除缓存
-        redisUtils.delete(USER_ID_KEY + userId);
+        redisUtil.delete(USER_ID_KEY + userId);
         if (user.getUsername() != null) {
-            redisUtils.delete(USERNAME_KEY + user.getUsername());
+            redisUtil.delete(USERNAME_KEY + user.getUsername());
         }
         return true;
     }
@@ -335,9 +335,9 @@ public class UserServiceImpl implements UserService {
             }
 
             // 更新成功后清除缓存
-            redisUtils.delete(USER_ID_KEY + userId);
+            redisUtil.delete(USER_ID_KEY + userId);
             if (user.getUsername() != null) {
-                redisUtils.delete(USERNAME_KEY + user.getUsername());
+                redisUtil.delete(USERNAME_KEY + user.getUsername());
             }
 
             log.info("用户头像更新成功：{}, 用户ID：{}", avatarUrl, userId);
@@ -351,32 +351,12 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public PageResult<User> getUsersWithPagination(int page, int pageSize, java.util.Map<String, Object> params) {
-        // 计算偏移量
-        int offset = (page - 1) * pageSize;
+    public List<User> getUsersWithPagination(UserQueryDTO queryDTO) {
+        Integer pageSize = queryDTO.getPageSize();
+        Integer pageNum = queryDTO.getPageNum();
+        int offset = (pageNum - 1) * pageSize;
 
-        // 调用Mapper查询用户列表和总数
-        List<User> users = userMapper.selectUsersWithPagination(offset, pageSize, params);
-        long total = userMapper.countUsers(params);
-
-        // 直接使用统一的PageResult构建分页结果，避免重复创建新类
-        return PageResult.build(users, total, page, pageSize);
-    }
-
-    @Override
-    public PageResult<User> getUsersWithPagination(int page, int pageSize, UserQueryDTO queryDTO) {
-        // 将DTO转换为Map以适配现有的Mapper方法
-        java.util.Map<String, Object> params = new java.util.HashMap<>();
-        params.put("username", queryDTO.getUsername());
-        params.put("email", queryDTO.getEmail());
-        params.put("phone", queryDTO.getPhone());
-        params.put("role", queryDTO.getRole());
-        params.put("status", queryDTO.getStatus());
-        params.put("sortBy", queryDTO.getSortBy());
-        params.put("sortOrder", queryDTO.getSortOrder());
-
-        // 调用原有的Map参数方法
-        return getUsersWithPagination(page, pageSize, params);
+        return userMapper.selectUsersWithPagination(queryDTO, offset, pageSize, DawnConstant.ALL);
     }
 
     @Override
@@ -391,9 +371,9 @@ public class UserServiceImpl implements UserService {
 
         // 更新成功后清除缓存
         if (result) {
-            redisUtils.delete(USER_ID_KEY + userId);
+            redisUtil.delete(USER_ID_KEY + userId);
             if (user.getUsername() != null) {
-                redisUtils.delete(USERNAME_KEY + user.getUsername());
+                redisUtil.delete(USERNAME_KEY + user.getUsername());
             }
         }
 
@@ -412,9 +392,9 @@ public class UserServiceImpl implements UserService {
 
         // 更新成功后清除缓存
         if (result) {
-            redisUtils.delete(USER_ID_KEY + userId);
+            redisUtil.delete(USER_ID_KEY + userId);
             if (user.getUsername() != null) {
-                redisUtils.delete(USERNAME_KEY + user.getUsername());
+                redisUtil.delete(USERNAME_KEY + user.getUsername());
             }
         }
 
@@ -427,8 +407,85 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public boolean updateLoginInfo(Long userId, String loginIp, LocalDateTime loginTime) {
-        return userMapper.updateLoginInfo(userId, loginIp, loginTime) > 0;
+    public void updateLoginInfo(Long userId, String loginIp, LocalDateTime loginTime) {
+        userMapper.updateLoginInfo(userId, loginIp, loginTime);
     }
 
+    @Override
+    public boolean resetUserPassword(Long userId, String newPassword) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResponseCode.USER_NOT_FOUND);
+        }
+
+        User updateUser = new User();
+        updateUser.setId(userId);
+        updateUser.setPassword(passwordEncoder.encode(newPassword));
+        updateUser.setUpdateTime(LocalDateTime.now());
+
+        boolean result = userMapper.update(updateUser) > 0;
+
+        if (result) {
+            redisUtil.delete(USER_ID_KEY + userId);
+            if (user.getUsername() != null) {
+                redisUtil.delete(USERNAME_KEY + user.getUsername());
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public boolean batchUpdateUserStatus(List<Long> userIds, Integer status) {
+        if (userIds == null || userIds.isEmpty()) {
+            return false;
+        }
+
+        int result = userMapper.batchUpdateStatus(userIds, status);
+
+        // 清除redis缓存
+        List<User> users = userMapper.selectByIds(userIds);
+        batchClearUserCache(users);
+
+        return result > 0;
+    }
+
+    @Override
+    public boolean batchDeleteUsers(List<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return false;
+        }
+
+        int result = userMapper.batchDelete(userIds);
+
+        // 清除redis缓存
+        List<User> users = userMapper.selectByIds(userIds);
+        batchClearUserCache(users);
+        return result > 0;
+    }
+
+    @Override
+    public long getUsersCount(UserQueryDTO queryDTO) {
+        return userMapper.countUsers(queryDTO, DawnConstant.ALL);
+    }
+
+    @Override
+    public boolean isNicknameExists(String nickname) {
+        User user = userMapper.selectByNickname(nickname);
+        return user != null;
+    }
+
+    private void batchClearUserCache(List<User> users) {
+        if (users != null && !users.isEmpty()) {
+            for (User user : users) {
+                clearUserCache(user);
+            }
+        }
+    }
+
+    private void clearUserCache(User user) {
+        if (user != null && user.getUsername() != null) {
+            redisUtil.delete(USERNAME_KEY + user.getUsername());
+        }
+    }
 }

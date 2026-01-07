@@ -19,7 +19,7 @@ spring:
   # Redis 配置
   data:
     redis:
-      host: localhost
+      host: 172.26.16.229 # 生产环境应使用内网IP
       port: 6379
       password:   # 生产环境应使用强密码
       database: 0

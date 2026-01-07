@@ -14,7 +14,7 @@ import com.dawnbook.xxd.mapper.CommentMapper;
 import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.CommentService;
 import com.dawnbook.xxd.service.FileUrlService;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.RedisUtil;
 import com.dawnbook.xxd.vo.ArticleCommentVO;
 import com.dawnbook.xxd.vo.CommentUserVO;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +44,7 @@ public class CommentServiceImpl implements CommentService {
     private static final long COMMENT_LIKE_TTL = 86400; // 点赞记录缓存24小时
 
     private final CommentMapper commentMapper;
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
     private final FileUrlService fileUrlService;
     private final ArticleMapper articleMapper;
     private final UserMapper userMapper;
@@ -66,7 +66,7 @@ public class CommentServiceImpl implements CommentService {
         String cacheKey = COMMENT_ARTICLE_PREFIX + articleId;
 
         // 尝试从Redis获取缓存
-        List<ArticleCommentVO> articleCommentVOList = redisUtils.get(cacheKey, new TypeReference<>() {
+        List<ArticleCommentVO> articleCommentVOList = redisUtil.get(cacheKey, new TypeReference<>() {
         });
         if (articleCommentVOList != null) {
             return articleCommentVOList;
@@ -94,7 +94,7 @@ public class CommentServiceImpl implements CommentService {
         fileUrlService.ensureCommentAvatarsAreFullUrl(articleCommentVOList);
 
         // 将结果存入Redis, 设置5分钟过期时间
-        redisUtils.set(cacheKey, articleCommentVOList, COMMENT_CACHE_TTL, TimeUnit.SECONDS);
+        redisUtil.set(cacheKey, articleCommentVOList, COMMENT_CACHE_TTL, TimeUnit.SECONDS);
 
         return articleCommentVOList;
     }
@@ -176,7 +176,7 @@ public class CommentServiceImpl implements CommentService {
             articleMapper.updateCommentCount(comment.getArticleId(), 1);
             // 删除文章评论列表缓存, 确保数据一致性
             String cacheKey = COMMENT_ARTICLE_PREFIX + comment.getArticleId();
-            redisUtils.delete(cacheKey);
+            redisUtil.delete(cacheKey);
         }
 
         return result;
@@ -193,7 +193,7 @@ public class CommentServiceImpl implements CommentService {
         if (result && oldComment != null) {
             // 删除文章评论列表缓存, 确保数据一致性
             String cacheKey = COMMENT_ARTICLE_PREFIX + oldComment.getArticleId();
-            redisUtils.delete(cacheKey);
+            redisUtil.delete(cacheKey);
         }
 
         return result;
@@ -216,7 +216,7 @@ public class CommentServiceImpl implements CommentService {
         articleMapper.updateCommentCount(comment.getArticleId(), -1);
         // 删除文章评论列表缓存, 确保数据一致性
         String cacheKey = COMMENT_ARTICLE_PREFIX + comment.getArticleId();
-        redisUtils.delete(cacheKey);
+        redisUtil.delete(cacheKey);
 
         return true;
     }
@@ -267,11 +267,11 @@ public class CommentServiceImpl implements CommentService {
         String likeKey = COMMENT_LIKE_PREFIX + id;
 
         // 检查用户是否已经点赞
-        boolean hasLiked = redisUtils.sIsMember(likeKey, userId);
+        boolean hasLiked = redisUtil.sIsMember(likeKey, userId);
         if (hasLiked) {
             // 用户已经点赞, 取消点赞
             // 从Redis集合中移除用户ID
-            redisUtils.sRemove(likeKey, userId);
+            redisUtil.sRemove(likeKey, userId);
 
             // 减少数据库中的点赞数
             Comment comment = commentMapper.selectById(id);
@@ -283,9 +283,9 @@ public class CommentServiceImpl implements CommentService {
         } else {
             // 用户未点赞, 添加点赞
             // 将用户ID添加到Redis集合
-            redisUtils.sAdd(likeKey, userId);
+            redisUtil.sAdd(likeKey, userId);
             // 设置过期时间
-            redisUtils.expire(likeKey, COMMENT_LIKE_TTL, TimeUnit.SECONDS);
+            redisUtil.expire(likeKey, COMMENT_LIKE_TTL, TimeUnit.SECONDS);
 
             // 增加数据库中的点赞数
             commentMapper.updateLikeCount(id);
@@ -296,7 +296,7 @@ public class CommentServiceImpl implements CommentService {
         if (comment != null) {
             // 删除文章评论列表缓存, 确保数据一致性
             String cacheKey = COMMENT_ARTICLE_PREFIX + comment.getArticleId();
-            redisUtils.delete(cacheKey);
+            redisUtil.delete(cacheKey);
         }
 
         // 返回当前点赞状态: true表示已点赞, false表示取消点赞
@@ -329,7 +329,7 @@ public class CommentServiceImpl implements CommentService {
             Comment updatedComment = commentMapper.selectById(id);
             if (updatedComment != null) {
                 String cacheKey = COMMENT_ARTICLE_PREFIX + updatedComment.getArticleId();
-                redisUtils.delete(cacheKey);
+                redisUtil.delete(cacheKey);
             }
         }
 

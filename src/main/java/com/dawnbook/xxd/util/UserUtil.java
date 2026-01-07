@@ -18,13 +18,13 @@ import java.util.Optional;
  */
 @Slf4j
 @Component
-public class UserUtils {
+public class UserUtil {
     
     private static UserService userService;
     
     @Autowired
     public void setUserService(UserService userService) {
-        UserUtils.userService = userService;
+        UserUtil.userService = userService;
     }
 
     /**

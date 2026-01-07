@@ -1,7 +1,9 @@
 package com.dawnbook.xxd.mapper;
 
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
+import com.dawnbook.xxd.vo.PendingArticleVO;
 import jakarta.validation.constraints.NotNull;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -164,4 +166,19 @@ public interface ArticleMapper {
      * @return 文章列表(返回所有字段)
      */
     List<Article> selectAllByIds(List<Long> articleIds);
+
+    /**
+     * 获取待审核文章列表
+     * @param offset 偏移量
+     * @param pageSize 每页数量
+     * @return 待审核文章列表
+     */
+    List<PendingArticleVO> selectPendingArticles(@Param("query")AuditArticleQueryDTO auditArticleQueryDTO, @Param("offset") int offset, @Param("limit") int pageSize);
+
+    /**
+     * 获取待审核文章数量
+     * @return 待审核文章数量
+     */
+    int selectPendingArticlesCount(@Param("query")AuditArticleQueryDTO auditArticleQueryDTO);
+
 }

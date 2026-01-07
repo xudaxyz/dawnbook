@@ -7,7 +7,7 @@ import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleTagMapper;
 import com.dawnbook.xxd.mapper.TagMapper;
 import com.dawnbook.xxd.service.TagService;
-import com.dawnbook.xxd.util.RedisUtils;
+import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,7 +30,7 @@ public class TagServiceImpl implements TagService {
 
     private final ArticleTagMapper articleTagMapper;
 
-    private final RedisUtils redisUtils;
+    private final RedisUtil redisUtil;
 
     private static final String TAG_CACHE = "allTags";
 
@@ -48,7 +48,7 @@ public class TagServiceImpl implements TagService {
     public List<Tag> getAllTags() {
         // 先从缓存中查询所有标签
         String key = "allTags";
-        List<Tag> tagList = redisUtils.get(key, new TypeReference<>() {
+        List<Tag> tagList = redisUtil.get(key, new TypeReference<>() {
         });
 
         if (tagList != null && !tagList.isEmpty()) {
@@ -58,7 +58,7 @@ public class TagServiceImpl implements TagService {
 
         // 将查询到的数据放入缓存中
         if (tagList != null && !tagList.isEmpty()) {
-            redisUtils.set(key, tagList, 7, TimeUnit.DAYS);
+            redisUtil.set(key, tagList, 7, TimeUnit.DAYS);
         }
 
         return tagList;
@@ -98,7 +98,7 @@ public class TagServiceImpl implements TagService {
             boolean result = tagMapper.update(existingTag) > 0;
             if (result) {
                 // 创建标签后清除缓存, 确保数据一致性
-                redisUtils.delete(TAG_CACHE);
+                redisUtil.delete(TAG_CACHE);
             }
             return result;
         }
@@ -106,7 +106,7 @@ public class TagServiceImpl implements TagService {
         boolean result = tagMapper.insert(tag) > 0;
         if (result) {
             // 创建标签后清除缓存, 确保数据一致性
-            redisUtils.delete(TAG_CACHE);
+            redisUtil.delete(TAG_CACHE);
         }
         return result;
     }
@@ -118,7 +118,7 @@ public class TagServiceImpl implements TagService {
         boolean result = tagMapper.update(tag) > 0;
         if (result) {
             // 更新标签后清除缓存, 确保数据一致性
-            redisUtils.delete("allTags");
+            redisUtil.delete("allTags");
         }
         return result;
     }
@@ -138,7 +138,7 @@ public class TagServiceImpl implements TagService {
 
         if (result) {
             // 删除标签后清除缓存, 确保数据一致性
-            redisUtils.delete(TAG_CACHE);
+            redisUtil.delete(TAG_CACHE);
         }
         return result;
     }
@@ -186,7 +186,7 @@ public class TagServiceImpl implements TagService {
         int result = tagMapper.updateTagStatus(id, status, deleted);
         if (result > 0) {
             // 更新标签状态后清除缓存, 确保数据一致性
-            redisUtils.delete(TAG_CACHE);
+            redisUtil.delete(TAG_CACHE);
         }
         return result > 0;
     }
@@ -201,7 +201,7 @@ public class TagServiceImpl implements TagService {
         int result = tagMapper.restoreById(id);
         if (result > 0) {
             // 更新标签状态后清除缓存, 确保数据一致性
-            redisUtils.delete(TAG_CACHE);
+            redisUtil.delete(TAG_CACHE);
         }
         return result > 0;
     }
@@ -215,7 +215,7 @@ public class TagServiceImpl implements TagService {
         int result = tagMapper.permanentDeleteById(id);
         if (result > 0) {
             // 更新标签状态后清除缓存, 确保数据一致性
-            redisUtils.delete(TAG_CACHE);
+            redisUtil.delete(TAG_CACHE);
         }
         return result > 0;
     }

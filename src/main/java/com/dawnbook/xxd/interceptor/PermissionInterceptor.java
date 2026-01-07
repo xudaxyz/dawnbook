@@ -4,7 +4,7 @@ import com.dawnbook.xxd.annotation.RequireAdmin;
 import com.dawnbook.xxd.annotation.RequireAuth;
 import com.dawnbook.xxd.exception.ForbiddenException;
 import com.dawnbook.xxd.exception.UnauthorizedException;
-import com.dawnbook.xxd.util.UserUtils;
+import com.dawnbook.xxd.util.UserUtil;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
@@ -84,7 +84,7 @@ public class PermissionInterceptor implements HandlerInterceptor {
      */
     private boolean isAuthenticated() {
         // 使用UserUtils检查认证状态
-        return !UserUtils.isAuthenticated();
+        return !UserUtil.isAuthenticated();
     }
 
     /**
@@ -94,6 +94,6 @@ public class PermissionInterceptor implements HandlerInterceptor {
      */
     private boolean isAdmin() {
         // 使用UserUtils检查是否为管理员
-        return !UserUtils.isAdmin();
+        return !UserUtil.isAdmin();
     }
 }
