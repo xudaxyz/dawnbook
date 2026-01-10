@@ -144,4 +144,10 @@ public interface UserService {
      */
     boolean isNicknameExists(String nickname);
 
+    /**
+     * 更新用户收藏数
+     * @param userId 用户ID
+     * @param increment 增加的收藏数
+     */
+    void updateCollectCount(Long userId, int increment);
 }

@@ -1,31 +1,23 @@
 package com.dawnbook.xxd.service.impl;
 
+import com.dawnbook.xxd.common.PageResult;
 import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.constant.ArticleStatus;
 import com.dawnbook.xxd.constant.DawnConstant;
-import com.dawnbook.xxd.converter.ArticleDetailVOConverter;
-import com.dawnbook.xxd.converter.ArticleManageVOConverter;
-import com.dawnbook.xxd.converter.ArticleUserVOConverter;
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.dto.ArticleTagDTO;
 import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
-import com.dawnbook.xxd.entity.model.Category;
 import com.dawnbook.xxd.entity.model.Tag;
-import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleMapper;
-import com.dawnbook.xxd.mapper.ArticleTagMapper;
-import com.dawnbook.xxd.mapper.CategoryMapper;
 import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.ArticleService;
 import com.dawnbook.xxd.service.ArticleTagService;
 import com.dawnbook.xxd.service.FileUrlService;
 import com.dawnbook.xxd.service.UserService;
 import com.dawnbook.xxd.util.RedisUtil;
-import com.dawnbook.xxd.vo.ArticleDetailVO;
-import com.dawnbook.xxd.vo.ArticleManageVO;
-import com.dawnbook.xxd.vo.ArticleUserVO;
-import com.dawnbook.xxd.vo.PendingArticleVO;
+import com.dawnbook.xxd.vo.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,9 +26,7 @@ import tools.jackson.core.type.TypeReference;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 /**
  * 文章Service实现类
@@ -47,30 +37,19 @@ import java.util.stream.Collectors;
 public class ArticleServiceImpl implements ArticleService {
 
     private final ArticleMapper articleMapper;
-    private final ArticleTagMapper articleTagMapper;
-    private final CategoryMapper categoryMapper;
+    private final UserMapper userMapper;
 
     private final UserService userService;
-    private final ArticleTagService articleTagService;
     private final FileUrlService fileUrlService;
+    private final ArticleTagService articleTagService;
 
     private final RedisUtil redisUtil;
-    private final ArticleDetailVOConverter articleDetailVOConverter;
-    private final ArticleUserVOConverter ArticleUserVOConverter;
-    private final ArticleManageVOConverter articleManageVOConverter;
 
     // 缓存键前缀
     private static final String ARTICLE_CACHE_PREFIX = "article:";
-    private static final String ARTICLE_LIST_CACHE_PREFIX = "article_list:";
-    private static final String USER_ARTICLE_LIST_CACHE_PREFIX = "article_list:user:";
-    private static final String LATEST_ARTICLE_LIST_CACHE_PREFIX = "article_list:latest:";
-    private static final String USER_LATEST_ARTICLE_LIST_CACHE_PREFIX = "article_list:user_latest:";
-    private static final String USER_POPULAR_ARTICLE_LIST_CACHE_PREFIX = "article_list:user_popular:";
-    private static final String POPULAR_ARTICLE_LIST_CACHE_PREFIX = "article_list:popular:";
-    private static final String SEARCH_ARTICLE_LIST_CACHE_PREFIX = "article_list:search:";
-    private static final String HOT_ARTICLES_CACHE_KEY = "hot_articles";
-    private static final String INDEX_ARTICLE_LIST_CACHE_PREFIX = "index_article_list:";
-    private final UserMapper userMapper;
+    private static final String ARTICLE_LIST_CACHE_PREFIX = "article:list:";
+    private static final String USER_ARTICLE_LIST_CACHE_PREFIX = "article:list:user:";
+    private static final String USER_ARTICLE_STATS_CACHE_PREFIX = "article:stats:user:";
 
     /**
      * 根据文章ID获取文章全部内容
@@ -105,6 +84,54 @@ public class ArticleServiceImpl implements ArticleService {
         return article;
     }
 
+    /**
+     * 获取文章列表(支持分页、多条件查询)
+     *
+     * @param queryDTO 查询条件
+     * @return 文章列表
+     */
+    @Override
+    public PageResult<ArticleUserVO> getArticleList(ArticleQueryDTO queryDTO) {
+        if (queryDTO == null) {
+            throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
+        }
+
+        // 构建缓存键
+        String cacheKey = buildArticleListKey(queryDTO);
+
+        // 尝试从缓存获取
+        PageResult<ArticleUserVO> cachedResult = redisUtil.get(cacheKey, new TypeReference<>() {
+        });
+        if (cachedResult != null) {
+            return cachedResult;
+        }
+
+        // 计算分页参数
+        int offset = (queryDTO.getPageNum() - 1) * queryDTO.getPageSize();
+
+        // 直接查询VO列表(使用连表查询)
+        List<ArticleUserVO> articleUserVOs = articleMapper.selectArticleUsers(queryDTO, offset, queryDTO.getPageSize());
+
+        // 查询文章总数
+        int total = articleMapper.countByQuery(queryDTO);
+
+        // 确保用户头像
+        fileUrlService.ensureUserAvatarsAreFullUrl(articleUserVOs);
+
+        // 构建分页结果
+        PageResult<ArticleUserVO> result = PageResult.build(
+                articleUserVOs,
+                (long) total,
+                queryDTO.getPageNum(),
+                queryDTO.getPageSize()
+        );
+
+        // 设置缓存
+        redisUtil.set(cacheKey, result, 5, TimeUnit.MINUTES);
+
+        return result;
+    }
+
 
     /**
      * 获取文章详情内容,包括文章详情, 文章作者信息, 文章标签信息, 文章分类信息
@@ -118,76 +145,141 @@ public class ArticleServiceImpl implements ArticleService {
             return null;
         }
 
-        // 获取文章详情
-        Article article = articleMapper.selectById(articleId);
-        if (article == null) {
-            return null;
-        }
+        String cacheKey = ARTICLE_CACHE_PREFIX + articleId;
 
-        try {
-            // 确保封面图片URL是完整的
-            fileUrlService.ensureArticleCoverIsFullUrl(article);
-
-            // 转换为ArticleDetailVO
-            ArticleDetailVO articleDetailVO = articleDetailVOConverter.toArticleDetailVO(article);
-
-            // 获取文章分类信息
-            if (article.getCategoryId() != null) {
-                Category category = categoryMapper.selectById(article.getCategoryId());
-                if (category != null) {
-                    articleDetailVO.setCategoryName(category.getName());
-                }
-            }
-
-            // 获取文章作者信息, 并更新到ArticleDetailVO中
-            Long userId = article.getUserId();
-            User user = userService.getUserById(userId);
-            articleDetailVOConverter.updateUserInfo(articleDetailVO, user);
-
-            // 获取文章标签
-            List<Tag> tags = articleTagMapper.selectByArticleId(articleId);
-            if (tags != null && !tags.isEmpty()) {
+        // 先从缓存中获取
+        ArticleDetailVO articleDetailVO = redisUtil.get(cacheKey, ArticleDetailVO.class);
+        if (articleDetailVO != null) {
+            // 确保URL是完整的
+            fileUrlService.ensureArticleDetailCoverIsFullUrl(articleDetailVO);
+            fileUrlService.ensureArticleDetailUserAvatarIsFullUrl(articleDetailVO);
+            // 确保标签列表存在
+            if (articleDetailVO.getTagList() == null) {
+                List<Tag> tags = articleTagService.listArticleTagsByArticleId(articleId);
                 articleDetailVO.setTagList(tags);
             }
-
             return articleDetailVO;
-        } catch (Exception e) {
-            log.error("获取文章详情失败, 文章ID: {}", articleId, e);
-            throw new BusinessException(ResponseCode.ARTICLE_DETAIL_GET_FAILED);
         }
+
+        // 缓存未命中, 从数据库查询
+        articleDetailVO = articleMapper.selectArticleDetailById(articleId);
+        if (articleDetailVO != null) {
+            // 确保URL是完整的
+            fileUrlService.ensureArticleDetailCoverIsFullUrl(articleDetailVO);
+            fileUrlService.ensureArticleDetailUserAvatarIsFullUrl(articleDetailVO);
+            // 获取标签列表并设置到返回结果中
+            List<Tag> tags = articleTagService.listArticleTagsByArticleId(articleId);
+            articleDetailVO.setTagList(tags);
+            // 检查用户互动状态
+            // 设置缓存, 过期时间1天
+            redisUtil.set(cacheKey, articleDetailVO, 1, TimeUnit.DAYS);
+        }
+
+        return articleDetailVO;
     }
 
-
     /**
-     * 获取文章数量
+     * 获取用户文章列表
      *
+     * @param userId   用户ID
      * @param queryDTO 查询条件
-     * @return 文章数量
+     * @return 文章列表
      */
     @Override
-    public int countArticles(ArticleQueryDTO queryDTO) {
-        try {
-            // 获取文章总数
-            return articleMapper.selectTotalByQuery(queryDTO);
-        } catch (Exception e) {
-            log.error("统计文章数量失败, 查询条件: {}", queryDTO, e);
-            throw new BusinessException(ResponseCode.ARTICLE_COUNT_FAILED);
+    public PageResult<Article> getUserArticles(Long userId, ArticleQueryDTO queryDTO) {
+        if (userId == null || queryDTO == null) {
+            throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
         }
+
+        // 设置用户ID
+        queryDTO.setUserId(userId);
+
+        // 构建缓存键
+        String cacheKey = USER_ARTICLE_LIST_CACHE_PREFIX + userId + ":" + buildArticleListKey(queryDTO);
+
+        // 尝试从缓存获取
+        PageResult<Article> cachedResult = redisUtil.get(cacheKey, new TypeReference<>() {
+        });
+        if (cachedResult != null) {
+            return cachedResult;
+        }
+
+        // 计算分页参数
+        int offset = (queryDTO.getPageNum() - 1) * queryDTO.getPageSize();
+
+        // 直接查询VO列表(使用连表查询)
+        List<Article> articles = articleMapper.selectUserArticles(queryDTO, offset, queryDTO.getPageSize());
+
+        // 查询文章总数
+        int total = articleMapper.countByQuery(queryDTO);
+
+
+        // 构建分页结果
+        PageResult<Article> result = PageResult.build(
+                articles,
+                (long) total,
+                queryDTO.getPageNum(),
+                queryDTO.getPageSize()
+        );
+
+        // 设置缓存
+        redisUtil.set(cacheKey, result, 5, TimeUnit.MINUTES);
+
+        return result;
+    }
+
+    /**
+     * 获取用户文章统计数据
+     *
+     * @param userId 用户ID
+     * @param days   统计天数
+     * @return 统计数据
+     */
+    @Override
+    public ArticleStatResultVO getUserArticleStats(Long userId, Integer days) {
+        if (userId == null) {
+            throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
+        }
+
+        // 构建缓存键
+        String cacheKey = USER_ARTICLE_STATS_CACHE_PREFIX + userId + ":" + (days != null ? days : "all");
+
+        // 尝试从缓存获取
+        ArticleStatResultVO cachedStats = redisUtil.get(cacheKey, ArticleStatResultVO.class);
+        if (cachedStats != null) {
+            return cachedStats;
+        }
+
+        // 计算统计开始时间
+        LocalDateTime startTime = null;
+        if (days != null && days > 0) {
+            startTime = LocalDateTime.now().minusDays(days);
+        }
+
+        // 查询用户文章统计数据
+        ArticleStatResultVO stats = articleMapper.selectUserArticleStats(userId, startTime);
+
+        // 设置缓存
+        redisUtil.set(cacheKey, stats, 1, TimeUnit.HOURS);
+
+        return stats;
     }
 
     /**
      * 创建文章
      *
-     * @param article 文章对象
-     * @param tagList 文章标签列表
-     * @return 是否创建成功
+     * @param articleTagDTO 文章标签DTO
+     * @return 文章ID
      */
     @Override
     @Transactional
-    public boolean createArticle(Article article, List<Tag> tagList) {
-        if (article == null) {
+    public Long createArticle(ArticleTagDTO articleTagDTO) {
+        if (articleTagDTO == null) {
             throw new BusinessException(ResponseCode.ARTICLE_CREATE_FAILED);
         }
+        Article article = copyToArticle(articleTagDTO);
+
+        article.setStatus(articleTagDTO.getArticleStatus());
 
         // 设置默认值
         article.setViewCount(0L);
@@ -209,32 +301,43 @@ public class ArticleServiceImpl implements ArticleService {
         // 插入文章
         int result = articleMapper.insert(article);
         if (result <= 0) {
-            return false;
+            throw new BusinessException(ResponseCode.ARTICLE_CREATE_FAILED);
+        }
+
+        // 更新文章标签
+        List<Tag> tagList = articleTagDTO.getTagList();
+        if (tagList != null && !tagList.isEmpty()) {
+            articleTagService.updateArticleTags(article.getId(), article.getUserId(), tagList);
         }
 
         // 更新用户的文章数量
         userService.updateUserArticleCount(article.getUserId(), 1);
 
-        // 处理标签关联
-        if (tagList != null && !tagList.isEmpty()) {
-            articleTagService.createArticleTags(article.getId(), article.getUserId(), tagList);
-        }
+        // 清除相关缓存: 文章列表、用户文章等
+        clearUserStatsCache(article.getUserId());
 
-        // 清除相关缓存：文章列表、热门文章、最新文章、用户文章等
-        clearArticleListCache();
-        clearUserArticleCache(article.getUserId());
-
-        return true;
+        return article.getId();
     }
 
+    /**
+     * 更新文章
+     *
+     * @param articleTagDTO 文章标签DTO
+     * @return 更新结果
+     */
     @Override
     @Transactional
-    public boolean updateArticle(Article article, List<Tag> tagList) {
+    public boolean updateArticle(ArticleTagDTO articleTagDTO) {
+        if (articleTagDTO == null || articleTagDTO.getId() == null) {
+            throw new BusinessException(ResponseCode.ARTICLE_UPDATE_FAILED);
+        }
+
         // 获取当前文章状态
-        Article existingArticle = articleMapper.selectById(article.getId());
+        Article existingArticle = articleMapper.selectById(articleTagDTO.getId());
         if (existingArticle == null) {
             throw new BusinessException(ResponseCode.ARTICLE_NOT_FOUND);
         }
+        Article article = copyToArticle(articleTagDTO);
 
         // 更新时间相关字段
         LocalDateTime now = LocalDateTime.now();
@@ -243,10 +346,13 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 如果文章状态从草稿变为已发布, 设置发布时间
         if (!ArticleStatus.PUBLISHED.equals(existingArticle.getStatus())
-                && ArticleStatus.PUBLISHED.equals(article.getStatus())
-                && article.getPublishTime() == null) {
-            article.setPublishTime(now);
+                && ArticleStatus.PUBLISHED.equals(articleTagDTO.getArticleStatus())
+                && articleTagDTO.getPublishTime() == null) {
+            articleTagDTO.setPublishTime(now);
         }
+
+        // 确保作者信息不能被修改
+        article.setUserId(existingArticle.getUserId());
 
         // 更新文章基本信息
         int result = articleMapper.update(article);
@@ -254,11 +360,14 @@ public class ArticleServiceImpl implements ArticleService {
             return false;
         }
 
-        // ArticleTagService处理标签关联
-        articleTagService.updateArticleTags(article.getId(), article.getUserId(), tagList);
+        // 更新文章标签
+        List<Tag> tagList = articleTagDTO.getTagList();
+        if (tagList != null) {
+            articleTagService.updateArticleTags(article.getId(), existingArticle.getUserId(), tagList);
+        }
 
-        // 清除相关缓存: 文章详情、文章列表、热门文章、最新文章、用户文章等
-        clearArticleCache(article.getId(), article.getUserId());
+        // 清除相关缓存: 文章详情、文章列表、用户文章等
+        clearArticleCache(article.getId(), existingArticle.getUserId());
 
         return true;
     }
@@ -293,6 +402,12 @@ public class ArticleServiceImpl implements ArticleService {
         return true;
     }
 
+    /**
+     * 彻底删除文章
+     *
+     * @param articleId 文章ID
+     * @return 删除结果
+     */
     @Override
     @Transactional
     public boolean permanentlyDeleteArticle(Long articleId) {
@@ -308,9 +423,6 @@ public class ArticleServiceImpl implements ArticleService {
             return false;
         }
 
-        // 删除文章标签关联
-        articleTagMapper.deleteByArticleId(articleId);
-
         // 更新用户的文章数量
         userMapper.updateArticleCount(existingArticle.getUserId(), -1);
 
@@ -320,7 +432,42 @@ public class ArticleServiceImpl implements ArticleService {
         return true;
     }
 
+    /**
+     * 恢复文章
+     *
+     * @param articleId 文章ID
+     * @return 恢复结果
+     */
+    @Override
+    @Transactional
+    public boolean restoreArticle(Long articleId) {
+        // 获取文章信息, 用于清除缓存
+        Article existingArticle = articleMapper.selectById(articleId);
+        if (existingArticle == null) {
+            return false;
+        }
 
+        int result = articleMapper.updateArticleStatus(articleId, ArticleStatus.PUBLISHED);
+        if (result <= 0) {
+            return false;
+        }
+
+        // 更新用户的文章数量
+        userService.updateUserArticleCount(existingArticle.getUserId(), 1);
+
+        // 清除相关缓存
+        clearArticleCache(articleId, existingArticle.getUserId());
+
+        return true;
+    }
+
+    /**
+     * 设置文章置顶
+     *
+     * @param articleId 文章ID
+     * @param top       是否置顶
+     * @return 设置结果
+     */
     @Override
     @Transactional
     public boolean setArticleTop(Long articleId, boolean top) {
@@ -341,6 +488,11 @@ public class ArticleServiceImpl implements ArticleService {
         return true;
     }
 
+    /**
+     * 增加文章浏览量
+     *
+     * @param articleId 文章ID
+     */
     @Override
     public void increaseViewCount(Long articleId) {
         // 增加文章浏览量
@@ -349,6 +501,12 @@ public class ArticleServiceImpl implements ArticleService {
         redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
+    /**
+     * 更新文章点赞数
+     *
+     * @param articleId 文章ID
+     * @param increment 增量
+     */
     @Override
     public void updateLikeCount(Long articleId, int increment) {
         // 更新文章点赞数
@@ -357,6 +515,12 @@ public class ArticleServiceImpl implements ArticleService {
         redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
+    /**
+     * 更新文章评论数
+     *
+     * @param articleId 文章ID
+     * @param increment 增量
+     */
     @Override
     public void updateCommentCount(Long articleId, int increment) {
         // 更新文章评论数
@@ -365,6 +529,12 @@ public class ArticleServiceImpl implements ArticleService {
         redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
+    /**
+     * 更新文章转发数
+     *
+     * @param articleId 文章ID
+     * @param increment 增量
+     */
     @Override
     public void updateShareCount(Long articleId, int increment) {
         // 更新文章分享数
@@ -373,268 +543,135 @@ public class ArticleServiceImpl implements ArticleService {
         redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
-
     @Override
-    public List<Article> getArticlesByQuery(ArticleQueryDTO queryDTO) {
-        // TODO 暂时这样写
-        return getArticlesByQuery(queryDTO, false);
-    }
-
-
-    @Override
-    public boolean existsArticleById(Long articleId) {
-        if (articleId == null) {
-            return false;
-        }
-        return articleMapper.existsById(articleId);
+    public void updateCollectCount(Long articleId, int increment) {
+        // 更新文章收藏数
+        articleMapper.updateCollectCount(articleId, increment);
+        // 只清除该文章的缓存, 不影响其他缓存
+        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
     }
 
     @Override
-    public boolean restoreArticle(Long articleId) {
-        int result = articleMapper.updateArticleStatus(articleId, ArticleStatus.PUBLISHED);
-        return result > 0;
+    public PageResult<ArticleManageVO> getArticleManageList(ArticleQueryDTO articleQueryDTO) {
+        // 计算偏移量
+        int offset = (articleQueryDTO.getPageNum() - 1) * articleQueryDTO.getPageSize();
+        // 查询文章管理VO列表
+        List<ArticleManageVO> articleManageVOS = articleMapper.selectArticleManageList(articleQueryDTO, offset, articleQueryDTO.getPageSize());
+        // 查询总数
+        int total = articleMapper.countByQuery(articleQueryDTO);
+        // 构建并返回分页结果
+        return PageResult.build(articleManageVOS, (long) total, articleQueryDTO.getPageNum(), articleQueryDTO.getPageSize());
     }
 
     @Override
-    public List<ArticleUserVO> getArticlesByType(String articleType, int pageSize, int pageNum) {
-        ArticleQueryDTO articleQueryDTO = new ArticleQueryDTO();
-        if (articleType != null) {
-            // TODO 补充查询条件
-            articleQueryDTO.setArticleType(articleType);
-            if (articleType.equals("recommend") || articleType.equals("hot")) {
-                return getArticleUserVOByQuery(articleQueryDTO, true);
-            }
-        }
-        return getArticleUserVOByQuery(articleQueryDTO, false);
-    }
-
-    @Override
-    public List<ArticleUserVO> getArticleUsersByCategory(Long categoryId, int pageSize, int pageNum) {
-        ArticleQueryDTO articleQueryDTO = new ArticleQueryDTO();
-        // 如果categoryId为0, 则表示查询所有文章
-        if (categoryId == 0) {
-            categoryId = null;
-        }
-        articleQueryDTO.setCategoryId(categoryId);
-        articleQueryDTO.setPageSize(pageSize);
-        articleQueryDTO.setPageNum(pageNum);
-        return getArticleUserVOByQuery(articleQueryDTO, true);
-    }
-
-    @Override
-    public List<ArticleUserVO> getArticleUsersByTag(Long tagId, int pageSize, int pageNum) {
-        // TODO 待实现
-        return List.of();
-    }
-
-    @Override
-    public List<ArticleUserVO> getArticlesList(ArticleQueryDTO queryDTO) {
-        return getArticleUserVOByQuery(queryDTO, false);
-    }
-
-    @Override
-    public List<ArticleManageVO> getArticleManageList(ArticleQueryDTO queryDTO) {
-        if (queryDTO == null) {
-            throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
-        }
-        Integer pageSize = queryDTO.getPageSize();
-        int offset = (queryDTO.getPageNum() - 1) * pageSize;
-        List<Article> articles = articleMapper.selectByQueryWithPagination(queryDTO, offset, pageSize);
-        List<Long> userIdList = articles.stream().map(Article::getUserId).distinct().toList();
-        List<User> users = userMapper.selectByIds(userIdList);
-
-        List<ArticleManageVO> articleManageVOList = articleManageVOConverter.articleToList(articles);
-        // 将users转换为map
-        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, user -> user));
-        articleManageVOList.forEach(articleManageVO -> {
-            User user = userMap.get(articleManageVO.getUserId());
-            // 确保用户头像
-            fileUrlService.ensureUserAvatarIsFullUrl(user);
-            articleManageVOConverter.updateUser(articleManageVO, user);
-        });
-
-        List<Long> categoryIds = articles.stream().map(Article::getCategoryId).distinct().toList();
-        List<Category> categories = categoryMapper.selectByIds(categoryIds);
-
-        Map<Long, Category> categoryMap = categories.stream().collect(Collectors.toMap(Category::getId, category -> category));
-        articleManageVOList.forEach(articleManageVO -> {
-            Category category = categoryMap.get(articleManageVO.getCategoryId());
-            articleManageVOConverter.updateCategory(articleManageVO, category);
-        });
-
-        return articleManageVOList;
-    }
-
-    @Override
-    public List<PendingArticleVO> getPendingArticles(AuditArticleQueryDTO auditArticleQueryDTO) {
-
-        Integer pageNum = auditArticleQueryDTO.getPageNum();
-        Integer pageSize = auditArticleQueryDTO.getPageSize();
-        int offset = (pageNum - 1) * pageSize;
-        return articleMapper.selectPendingArticles(auditArticleQueryDTO, offset, pageSize);
-    }
-
-    @Override
-    public int getPendingArticlesCount(AuditArticleQueryDTO auditArticleQueryDTO) {
-        return articleMapper.selectPendingArticlesCount(auditArticleQueryDTO);
-    }
-
-    @Override
-    public List<ArticleUserVO> searchArticles(ArticleQueryDTO articleQueryDto) {
-        return getArticleUserVOByQuery(articleQueryDto, false);
-    }
-
-
-    @Override
-    public int getTotalArticlesByQuery(ArticleQueryDTO queryDTO) {
-        return countArticles(queryDTO);
-    }
-
-
-    @Override
-    public List<Article> getArticlesByUserId(Long userId) {
-        return articleMapper.selectByUserId(userId);
+    public PageResult<PendingArticleVO> getPendingArticles(AuditArticleQueryDTO auditArticleQueryDTO) {
+        // 计算偏移量
+        int offset = (auditArticleQueryDTO.getPageNum() - 1) * auditArticleQueryDTO.getPageSize();
+        // 查询待审核文章VO列表
+        List<PendingArticleVO> pendingArticleVOS = articleMapper.selectPendingArticles(auditArticleQueryDTO, offset, auditArticleQueryDTO.getPageSize());
+        // 查询总数
+        int total = articleMapper.countPendingArticles(auditArticleQueryDTO);
+        // 构建并返回分页结果
+        return PageResult.build(pendingArticleVOS, (long) total, auditArticleQueryDTO.getPageNum(), auditArticleQueryDTO.getPageSize());
     }
 
     /**
-     * 根据查询条件获取文章列表
+     * 审核文章(通过)
      *
-     * @param articleQueryDTO 查询条件
-     * @param useCache        是否使用缓存
-     * @return 文章列表
+     * @param articleId 文章ID
+     * @return 审核结果
      */
-    private List<Article> getArticlesByQuery(ArticleQueryDTO articleQueryDTO, boolean useCache) {
-        if (articleQueryDTO == null) {
-            throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
+    @Override
+    @Transactional
+    public boolean auditArticlePass(Long articleId) {
+        if (articleId == null) {
+            throw new BusinessException(ResponseCode.ARTICLE_ID_EMPTY);
         }
 
-        Integer pageSize = articleQueryDTO.getPageSize();
-        int offset = (articleQueryDTO.getPageNum() - 1) * pageSize;
-
-        // 如果不使用缓存, 直接查询数据库
-        if (!useCache) {
-            return articleMapper.selectByQueryWithPagination(articleQueryDTO, offset, pageSize);
+        // 获取文章信息, 用于清除缓存
+        Article existingArticle = articleMapper.selectById(articleId);
+        if (existingArticle == null) {
+            return false;
         }
 
-        String articleType = articleQueryDTO.getArticleType();
-        Long categoryId = articleQueryDTO.getCategoryId();
-        Long userId = articleQueryDTO.getUserId();
-        Integer status = articleQueryDTO.getStatus();
-        Boolean top = articleQueryDTO.getTop();
-
-        // 使用缓存
-        String cacheKey = "";
-        if (articleType != null) {
-            cacheKey += "articleType:" + articleType;
-        }
-        if (categoryId != null) {
-            cacheKey += "categoryId:" + categoryId;
-        }
-        if (userId != null) {
-            cacheKey += "userId:" + userId;
-        }
-        if (status != null) {
-            cacheKey += "status:" + status;
-        }
-        if (top != null) {
-            cacheKey += "top:" + top;
-        }
-        if (userId != null) {
-            cacheKey += "userId:" + userId;
-        }
-        cacheKey += articleQueryDTO.getPageNum() + articleQueryDTO.getPageSize();
-
-        // 先从缓存中获取
-        List<Article> data = redisUtil.get(cacheKey, new TypeReference<>() {
-        });
-        if (data != null) {
-            return data;
+        // 更新文章状态为已发布
+        int result = articleMapper.updateArticleStatus(articleId, ArticleStatus.PUBLISHED);
+        if (result <= 0) {
+            return false;
         }
 
-        data = articleMapper.selectByQueryWithPagination(articleQueryDTO, offset, pageSize);
+        // 清除相关缓存
+        clearArticleCache(articleId, existingArticle.getUserId());
 
-        if (data != null) {
-            // 设置缓存
-            redisUtil.set(cacheKey, data, 5L, TimeUnit.MINUTES);
-        }
-        return data;
+        return true;
     }
 
-    private List<ArticleUserVO> getArticleUserVOByQuery(ArticleQueryDTO articleQueryDTO, boolean useCache) {
-        if (articleQueryDTO == null) {
-            throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
+    /**
+     * 审核文章(拒绝)
+     *
+     * @param articleId 文章ID
+     * @param reason    拒绝原因
+     * @return 审核结果
+     */
+    @Override
+    @Transactional
+    public boolean auditArticleReject(Long articleId, String reason) {
+        if (articleId == null) {
+            throw new BusinessException(ResponseCode.ARTICLE_ID_EMPTY);
         }
 
-        // 如果不使用缓存, 直接查询数据库
-        if (!useCache) {
-            return getArticleUserVOList(articleQueryDTO);
+        // 获取文章信息, 用于清除缓存
+        Article existingArticle = articleMapper.selectById(articleId);
+        if (existingArticle == null) {
+            return false;
         }
 
-        String articleType = articleQueryDTO.getArticleType();
-        Long categoryId = articleQueryDTO.getCategoryId();
-        Long userId = articleQueryDTO.getUserId();
-        Integer status = articleQueryDTO.getStatus();
-        Boolean top = articleQueryDTO.getTop();
-
-        // 使用缓存
-        String cacheKey = "";
-        if (articleType != null) {
-            cacheKey += "articleType:" + articleType;
-        }
-        if (categoryId != null) {
-            cacheKey += "categoryId:" + categoryId;
-        }
-        if (userId != null) {
-            cacheKey += "userId:" + userId;
-        }
-        if (status != null) {
-            cacheKey += "status:" + status;
-        }
-        if (top != null) {
-            cacheKey += "top:" + top;
-        }
-        if (userId != null) {
-            cacheKey += "userId:" + userId;
-        }
-        cacheKey += articleQueryDTO.getPageNum() + articleQueryDTO.getPageSize();
-
-        // 先从缓存中获取
-        List<ArticleUserVO> data = redisUtil.get(cacheKey, new TypeReference<>() {
-        });
-        if (data != null) {
-            return data;
+        // 更新文章状态为下架
+        int result = articleMapper.updateArticleStatus(articleId, ArticleStatus.OFFLINE);
+        if (result <= 0) {
+            return false;
         }
 
-        data = getArticleUserVOList(articleQueryDTO);
+        // 这里可以添加拒绝原因的存储逻辑, 例如保存到审核日志表
+        // 暂时省略, 可根据实际需求添加
 
-        if (data != null) {
-            // 设置缓存
-            redisUtil.set(cacheKey, data, 5L, TimeUnit.MINUTES);
-        }
-        return data;
+        // 清除相关缓存
+        clearArticleCache(articleId, existingArticle.getUserId());
+
+        return true;
     }
 
-    private List<ArticleUserVO> getArticleUserVOList(ArticleQueryDTO articleQueryDTO) {
-        int offset = (articleQueryDTO.getPageNum() - 1) * articleQueryDTO.getPageSize();
-        List<Article> articles = articleMapper.selectByQueryWithPagination(articleQueryDTO, offset, articleQueryDTO.getPageSize());
-        if (articles == null || articles.isEmpty()) {
-            return null;
+    /**
+     * 构建文章列表缓存键
+     */
+    private String buildArticleListKey(ArticleQueryDTO queryDTO) {
+        StringBuilder cacheKey = new StringBuilder();
+        cacheKey.append("article:list:");
+        if (queryDTO.getArticleType() != null) {
+            cacheKey.append("type:").append(queryDTO.getArticleType()).append(":");
         }
-        List<Long> userIdList = articles.stream().map(Article::getUserId).distinct().toList();
-        List<User> users = userMapper.selectByIds(userIdList);
-
-        List<ArticleUserVO> ArticleUserVOList = ArticleUserVOConverter.toArticleList(articles);
-        // 将users转换为map
-        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, user -> user));
-        ArticleUserVOList.forEach(ArticleUserVO -> {
-            User user = userMap.get(ArticleUserVO.getUserId());
-            ArticleUserVOConverter.updateArticleUser(ArticleUserVO, user);
-
-        });
-        // 确保用户头像
-        fileUrlService.ensureUserAvatarsAreFullUrl(ArticleUserVOList);
-
-        return ArticleUserVOList;
+        if (queryDTO.getCategoryId() != null) {
+            if (queryDTO.getCategoryId() == 0) {
+                cacheKey.append("category:all:");
+            } else {
+                cacheKey.append("category:").append(queryDTO.getCategoryId()).append(":");
+            }
+        }
+        if (queryDTO.getTagId() != null) {
+            cacheKey.append("tag:").append(queryDTO.getTagId()).append(":");
+        }
+        if (queryDTO.getKeyword() != null) {
+            cacheKey.append("keyword:").append(queryDTO.getKeyword()).append(":");
+        }
+        if (queryDTO.getStatus() != null) {
+            cacheKey.append("status:").append(queryDTO.getStatus()).append(":");
+        }
+        if (queryDTO.getTop() != null) {
+            cacheKey.append("top:").append(queryDTO.getTop()).append(":");
+        }
+        cacheKey.append("page:").append(queryDTO.getPageNum()).append(":");
+        cacheKey.append("size:").append(queryDTO.getPageSize());
+        return cacheKey.toString();
     }
 
 
@@ -652,20 +689,10 @@ public class ArticleServiceImpl implements ArticleService {
         // 清除用户相关文章缓存
         if (userId != null) {
             clearUserArticleCache(userId);
+            clearUserStatsCache(userId);
         }
     }
 
-    /**
-     * 清除文章列表相关缓存
-     */
-    private void clearArticleListCache() {
-        redisUtil.delete(HOT_ARTICLES_CACHE_KEY);
-        redisUtil.deletePattern(ARTICLE_LIST_CACHE_PREFIX + "*");
-        redisUtil.deletePattern(LATEST_ARTICLE_LIST_CACHE_PREFIX + "*");
-        redisUtil.deletePattern(POPULAR_ARTICLE_LIST_CACHE_PREFIX + "*");
-        redisUtil.deletePattern(SEARCH_ARTICLE_LIST_CACHE_PREFIX + "*");
-        redisUtil.deletePattern(INDEX_ARTICLE_LIST_CACHE_PREFIX + "*");
-    }
 
     /**
      * 清除用户相关文章缓存
@@ -674,8 +701,47 @@ public class ArticleServiceImpl implements ArticleService {
      */
     private void clearUserArticleCache(Long userId) {
         redisUtil.deletePattern(USER_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
-        redisUtil.deletePattern(USER_LATEST_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
-        redisUtil.deletePattern(USER_POPULAR_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
     }
 
+    /**
+     * 清除用户文章统计缓存
+     *
+     * @param userId 用户ID
+     */
+    private void clearUserStatsCache(Long userId) {
+        redisUtil.deletePattern(USER_ARTICLE_STATS_CACHE_PREFIX + userId + ":*");
+    }
+
+
+    /**
+     * 清除文章列表相关缓存
+     */
+    private void clearArticleListCache() {
+        redisUtil.deletePattern(ARTICLE_LIST_CACHE_PREFIX + "*");
+    }
+
+    private Article copyToArticle(ArticleTagDTO articleTagDTO) {
+        if (articleTagDTO == null) {
+            return null;
+        }
+
+        Article article = new Article();
+        article.setId(articleTagDTO.getId());
+        article.setTitle(articleTagDTO.getTitle());
+        article.setContent(articleTagDTO.getContent());
+        article.setSummary(articleTagDTO.getSummary());
+        article.setCoverImage(articleTagDTO.getCoverImage());
+        article.setUserId(articleTagDTO.getUserId());
+        article.setCategoryId(articleTagDTO.getCategoryId());
+        article.setStatus(articleTagDTO.getArticleStatus());
+        article.setTop(articleTagDTO.getTop() ? 1 : 0);
+        article.setVisible(articleTagDTO.getVisible() ? 1 : 0);
+        article.setAllowForward(articleTagDTO.getAllowForward() ? 1 : 0);
+        article.setOriginal(articleTagDTO.getOriginal() ? 1 : 0);
+        article.setCreateTime(articleTagDTO.getCreateTime());
+        article.setUpdateTime(articleTagDTO.getUpdateTime());
+        article.setPublishTime(articleTagDTO.getPublishTime());
+
+        return article;
+    }
 }

@@ -21,7 +21,7 @@ import java.util.List;
 @Slf4j
 @RestController()
 @RequiredArgsConstructor
-@RequestMapping("/collection")
+@RequestMapping("/articles/{articleId}/collections")
 public class ArticleCollectionController {
 
     private final ArticleCollectionService articleCollectionService;
@@ -34,7 +34,7 @@ public class ArticleCollectionController {
      * @return 收藏结果
      */
     @RequireAuth
-    @PostMapping("/collect/{articleId}")
+    @PostMapping
     public Result<?> collectArticle(@PathVariable Long articleId, @CurrentUser User currentUser) {
         log.info("用户收藏文章: userId: {}, articleId: {}", currentUser.getId(), articleId);
         boolean success = articleCollectionService.collectArticle(currentUser.getId(), articleId);
@@ -53,7 +53,7 @@ public class ArticleCollectionController {
      * @return 取消收藏结果
      */
     @RequireAuth
-    @PostMapping("unCollect/{articleId}")
+    @DeleteMapping
     public Result<?> unCollectArticle(@PathVariable Long articleId, @CurrentUser User currentUser) {
         log.info("用户取消收藏文章, userId: {}, articleId: {}", currentUser.getId(), articleId);
         boolean success = articleCollectionService.unCollectArticle(currentUser.getId(), articleId);
@@ -72,7 +72,7 @@ public class ArticleCollectionController {
      * @return 是否已收藏
      */
     @RequireAuth
-    @GetMapping("/collectStatus/{articleId}")
+    @GetMapping("/status")
     public Result<Boolean> checkCollectStatus(@PathVariable Long articleId, @CurrentUser User currentUser) {
         boolean isCollected = articleCollectionService.isCollected(currentUser.getId(), articleId);
         return Result.success(isCollected);
@@ -84,7 +84,7 @@ public class ArticleCollectionController {
      * @param articleId 文章ID
      * @return 收藏数量
      */
-    @GetMapping("/articleCount/{articleId}")
+    @GetMapping("/count")
     public Result<Long> getCollectCount(@PathVariable Long articleId) {
         long collectCount = articleCollectionService.getCollectCount(articleId);
         return Result.success(collectCount);

@@ -12,7 +12,7 @@ public class ArticleUserVO {
     /**
      * 文章ID
      */
-    private Long articleId;
+    private Long id;
     /**
      * 文章标题
      */
@@ -46,7 +46,7 @@ public class ArticleUserVO {
      */
     private Integer commentCount;
     /**
-     * 评论数
+     * 文章状态
      */
     private Integer articleStatus;
     /**
@@ -74,5 +74,9 @@ public class ArticleUserVO {
      * 用户头像
      */
     private String avatar;
+    /**
+     * 用户状态
+     */
+    private Integer userStatus;
 
 }

@@ -6,8 +6,10 @@ import com.dawnbook.xxd.annotation.RequireAuth;
 import com.dawnbook.xxd.common.PageResult;
 import com.dawnbook.xxd.common.Result;
 import com.dawnbook.xxd.common.ResponseCode;
+import com.dawnbook.xxd.constant.ArticleStatus;
 import com.dawnbook.xxd.constant.UserRoleConstant;
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.dto.admin.AuditArticleDTO;
 import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.User;
@@ -19,8 +21,6 @@ import com.dawnbook.xxd.vo.PendingArticleVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 后台文章控制器
@@ -40,15 +40,8 @@ public class AdminArticleController {
     @RequireAdmin
     public Result<PageResult<ArticleManageVO>> getAllArticles(@ModelAttribute ArticleQueryDTO articleQueryDTO) {
         log.info("后台获取所有文章");
-        List<ArticleManageVO> articleManageVOList = articleService.getArticleManageList(articleQueryDTO);
-        log.debug("当前获取到的文章列表: {}", articleManageVOList);
-        int articleCount = articleService.countArticles(articleQueryDTO);
-        PageResult<ArticleManageVO> pageResult = PageResult.build(articleManageVOList,
-                (long) articleCount,
-                articleQueryDTO.getPageNum(),
-                articleQueryDTO.getPageSize());
-
-        return Result.success(pageResult);
+        PageResult<ArticleManageVO> result = articleService.getArticleManageList(articleQueryDTO);
+        return Result.success(result);
     }
 
 
@@ -107,10 +100,8 @@ public class AdminArticleController {
     @RequireAdmin
     public Result<PageResult<PendingArticleVO>> getPendingArticles(@ModelAttribute AuditArticleQueryDTO auditArticleQueryDTO) {
         log.info("获取待审核文章列表");
-        List<PendingArticleVO> pendingArticles = articleService.getPendingArticles(auditArticleQueryDTO);
-        int totalCount = articleService.getPendingArticlesCount(auditArticleQueryDTO);
-        PageResult<PendingArticleVO> pageResult = PageResult.build(pendingArticles, (long) totalCount, auditArticleQueryDTO.getPageNum(), auditArticleQueryDTO.getPageSize());
-        return Result.success(pageResult);
+        PageResult<PendingArticleVO> result = articleService.getPendingArticles(auditArticleQueryDTO);
+        return Result.success(result);
     }
 
     /**
@@ -119,22 +110,19 @@ public class AdminArticleController {
     @PostMapping("/{articleId}/audit")
     @RequireAdmin
     public Result<?> auditArticle(@PathVariable Long articleId,
-                                  @RequestParam Integer status,
-                                  @RequestParam(required = false) String reason) {
+                                  @RequestBody AuditArticleDTO auditArticleDTO) {
         log.info("审核文章: {}", articleId);
-        // 检查文章是否存在
-        Article existingArticle = articleService.getArticleById(articleId);
-        if (existingArticle == null) {
-            throw new BusinessException(ResponseCode.ARTICLE_NOT_FOUND);
-        }
 
-        // 调用服务层方法审核文章
-//        boolean success = articleService.auditArticle(articleId, status, reason);
-//        if (success) {
-//            return Result.success();
-//        } else {
-//            return Result.error(ResponseCode.ARTICLE_UPDATE_FAILED);
-//        }
-        return Result.success();
+        boolean result = false;
+        if (ArticleStatus.PUBLISHED.equals(auditArticleDTO.getStatus())) {
+            result = articleService.auditArticlePass(articleId);
+        } else if (ArticleStatus.OFFLINE.equals(auditArticleDTO.getStatus())) {
+            result = articleService.auditArticleReject(articleId, auditArticleDTO.getReason());
+        }
+        if (result) {
+            return Result.success();
+        } else {
+            return Result.error(ResponseCode.ARTICLE_AUDIT_FAILED);
+        }
     }
 }

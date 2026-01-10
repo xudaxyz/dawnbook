@@ -6,7 +6,6 @@ import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.ArticleLike;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleLikeMapper;
-import com.dawnbook.xxd.mapper.ArticleMapper;
 import com.dawnbook.xxd.service.ArticleLikeService;
 import com.dawnbook.xxd.service.ArticleService;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +25,6 @@ public class ArticleLikeServiceImpl implements ArticleLikeService {
 
     private final ArticleLikeMapper articleLikeMapper;
     private final ArticleService articleService;
-    private final ArticleMapper articleMapper;
 
     @Override
     @Transactional
@@ -40,7 +38,7 @@ public class ArticleLikeServiceImpl implements ArticleLikeService {
         // 检查是否已点赞
         ArticleLike existingLike = articleLikeMapper.selectByUserIdAndArticleId(userId, articleId);
         if (existingLike != null) {
-            // 已点赞，无需重复点赞
+            // 已点赞,无需重复点赞
             return false;
         }
 
@@ -54,7 +52,8 @@ public class ArticleLikeServiceImpl implements ArticleLikeService {
         articleLikeMapper.insert(articleLike);
 
         // 增加文章点赞数
-        articleMapper.updateLikeCount(articleId, 1);
+        articleService.updateLikeCount(articleId, 1);
+
         return true;
     }
 
@@ -70,7 +69,7 @@ public class ArticleLikeServiceImpl implements ArticleLikeService {
         // 检查是否已点赞
         ArticleLike existingLike = articleLikeMapper.selectByUserIdAndArticleId(userId, articleId);
         if (existingLike == null) {
-            // 未点赞，无需取消点赞
+            // 未点赞, 无需取消点赞
             return false;
         }
 

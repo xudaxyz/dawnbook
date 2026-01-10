@@ -61,7 +61,7 @@ public class ArticleDetailVO {
     /**
      * 收藏数
      */
-    private Integer articleCollectCount;
+    private Integer collectCount;
     /**
      * 转发数
      */

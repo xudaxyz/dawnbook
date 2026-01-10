@@ -27,7 +27,7 @@ public class ArticleReportServiceImpl implements ArticleReportService {
     @Transactional(rollbackFor = Exception.class)
     public boolean submitReport(Long articleId, Long reporterId, Integer reportReason, String reportDescription) {
         log.info("提交文章举报: articleId={}, reporterId={}, reportReason={}", articleId, reporterId, reportReason);
-        
+
         ArticleReport report = new ArticleReport();
         report.setArticleId(articleId);
         report.setReporterId(reporterId);
@@ -56,7 +56,6 @@ public class ArticleReportServiceImpl implements ArticleReportService {
     @Transactional(rollbackFor = Exception.class)
     public boolean handleReport(Long id, Integer status, Long handlerId, String handleResult) {
         log.info("处理文章举报: id={}, status={}, handlerId={}", id, status, handlerId);
-        
         int result = articleReportMapper.updateReportStatus(id, status, handlerId, handleResult);
         return result > 0;
     }

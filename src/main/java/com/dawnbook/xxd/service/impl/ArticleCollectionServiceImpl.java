@@ -4,10 +4,9 @@ import com.dawnbook.xxd.constant.DawnConstant;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.ArticleCollection;
 import com.dawnbook.xxd.mapper.ArticleCollectionMapper;
-import com.dawnbook.xxd.mapper.ArticleMapper;
-import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.ArticleCollectionService;
-import com.dawnbook.xxd.util.RedisUtil;
+import com.dawnbook.xxd.service.ArticleService;
+import com.dawnbook.xxd.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,9 +22,8 @@ import java.util.List;
 public class ArticleCollectionServiceImpl implements ArticleCollectionService {
 
     private final ArticleCollectionMapper articleCollectionMapper;
-    private final ArticleMapper articleMapper;
-    private final UserMapper userMapper;
-    private final RedisUtil redisUtil;
+    private final ArticleService articleService;
+    private final UserService userService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -48,12 +46,9 @@ public class ArticleCollectionServiceImpl implements ArticleCollectionService {
         articleCollectionMapper.insert(articleCollection);
 
         // 更新文章收藏数
-        articleMapper.updateCollectCount(articleId, 1);
+        articleService.updateCollectCount(articleId, 1);
         // 更新用户文章数
-        userMapper.updateCollectCount(userId, 1);
-        // 清除文章和用户缓存
-        redisUtil.delete("article:" + articleId);
-        redisUtil.delete("user:id:" + userId);
+        userService.updateCollectCount(userId, 1);
         return true;
     }
 
@@ -68,11 +63,9 @@ public class ArticleCollectionServiceImpl implements ArticleCollectionService {
         // 删除收藏记录
         articleCollectionMapper.deleteByUserIdAndArticleId(userId, articleId);
         // 更新文章收藏数
-        articleMapper.updateCollectCount(articleId, -1);
+        articleService.updateCollectCount(articleId, -1);
         // 更新用户文章数
-        userMapper.updateCollectCount(userId, -1);
-        // 清除文章缓存
-        redisUtil.delete("article:" + articleId);
+        userService.updateCollectCount(userId, -1);
         return true;
     }
 

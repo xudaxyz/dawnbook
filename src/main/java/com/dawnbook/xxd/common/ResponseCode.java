@@ -78,6 +78,7 @@ public enum ResponseCode {
     ARTICLE_LIST_GET_FAILED(3012, "查询文章列表失败"),
     ARTICLE_COUNT_FAILED(3013, "统计文章数量失败"),
     QUERY_CONDITION_EMPTY(3014, "查询条件不能为空"),
+    ARTICLE_AUDIT_FAILED(3015, "文章审核失败" ),
 
     // 评论相关错误
     COMMENT_NOT_FOUND(4001, "评论不存在"),
@@ -145,18 +146,24 @@ public enum ResponseCode {
     CANCEL_COLLECTION_SUCCESS(11006, "取消收藏成功"),
     COLLECTION_NOT_YET(11007, "您尚未收藏该文章"),
 
+    // 转发相关错误
+    SHARE_SUCCESS(12001, "转发成功"),
+    SHARED_ALREADY(12002, "您已转发该文章"),
+    SHARED_CANCEL_SUCCESS(12003, "取消转发成功"),
+    SHARED_NOT_YET(12004, "您尚未转发该文章"),
+
     // 搜索相关错误
-    SEARCH_FAILED(12001, "搜索失败"),
-    SEARCH_KEYWORD_EMPTY(12002, "搜索关键词不能为空"),
+    SEARCH_FAILED(13001, "搜索失败"),
+    SEARCH_KEYWORD_EMPTY(13002, "搜索关键词不能为空"),
 
     // 私信相关错误
-    MESSAGE_SEND_FAILED(13001, "消息发送失败"),
-    MESSAGE_MARK_READ_FAILED(13002, "消息标记已读失败"),
-    MESSAGE_DELETE_FAILED(13003, "消息删除失败"),
+    MESSAGE_SEND_FAILED(14001, "消息发送失败"),
+    MESSAGE_MARK_READ_FAILED(14002, "消息标记已读失败"),
+    MESSAGE_DELETE_FAILED(14003, "消息删除失败"),
 
     // 举报相关错误
-    REPORT_SUCCESS(14001, "举报提交成功, 我们会尽快处理"),
-    REPORT_FAILED(14002, "举报失败, 请稍后再试"),
+    REPORT_SUCCESS(15001, "举报提交成功, 我们会尽快处理"),
+    REPORT_FAILED(15002, "举报失败, 请稍后再试"),
 
     ;
 

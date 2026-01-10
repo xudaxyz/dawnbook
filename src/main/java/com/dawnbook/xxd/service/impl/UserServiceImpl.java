@@ -475,6 +475,12 @@ public class UserServiceImpl implements UserService {
         return user != null;
     }
 
+    @Override
+    public void updateCollectCount(Long userId, int increment) {
+        userMapper.updateCollectCount(userId, increment);
+        redisUtil.delete(USER_ID_KEY + userId);
+    }
+
     private void batchClearUserCache(List<User> users) {
         if (users != null && !users.isEmpty()) {
             for (User user : users) {

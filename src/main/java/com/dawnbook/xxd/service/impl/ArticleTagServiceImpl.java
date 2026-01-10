@@ -110,6 +110,7 @@ public class ArticleTagServiceImpl implements ArticleTagService {
                     newTag.setStatus(DawnConstant.ENABLED);
                     newTag.setCreateUserId(userId);
                     newTag.setDescription(newTag.getName());
+                    newTag.setColor("#0000FF"); // 默认颜色: 蓝色
                     newTag.setUseCount(1L);
                     newTag.setSort(0);
 

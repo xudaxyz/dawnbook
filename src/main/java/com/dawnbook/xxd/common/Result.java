@@ -30,6 +30,10 @@ public class Result<T> {
         this.data = data;
     }
 
+    public static <T> Result<T> success(ResponseCode responseCode) {
+        return new Result<>(responseCode.getCode(), responseCode.getMessage(), null);
+    }
+
     // 静态方法, 成功响应
     public static <T> Result<T> success(T data) {
         return new Result<>(ResponseCode.SUCCESS.getCode(), ResponseCode.SUCCESS.getMessage(), data);

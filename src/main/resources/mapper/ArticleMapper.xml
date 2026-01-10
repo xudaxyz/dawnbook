@@ -31,141 +31,240 @@
         <result column="publish_time" property="publishTime"/>
     </resultMap>
 
-    <!-- 文章所有字段, 用于完整查询-->
-    <sql id="allColumns">
+    <!-- 文章用户VO结果映射 -->
+    <resultMap id="articleUserVOMap" type="com.dawnbook.xxd.vo.ArticleUserVO">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="summary" property="summary"/>
+        <result column="cover_image" property="coverImage"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="comment_count" property="commentCount"/>
+        <result column="collect_count" property="collectCount"/>
+        <result column="share_count" property="shareCount"/>
+        <result column="status" property="articleStatus"/>
+        <result column="publish_time" property="publishTime"/>
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="nickname" property="nickname"/>
+        <result column="gender" property="gender"/>
+        <result column="avatar" property="avatar"/>
+        <result column="user_status" property="userStatus"/>
+    </resultMap>
+
+    <!-- 文章详情VO结果映射 -->
+    <resultMap id="articleDetailVOMap" type="com.dawnbook.xxd.vo.ArticleDetailVO">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="summary" property="summary"/>
+        <result column="cover_image" property="coverImage"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="user_id" property="userId"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="comment_count" property="commentCount"/>
+        <result column="collect_count" property="collectCount"/>
+        <result column="share_count" property="shareCount"/>
+        <result column="status" property="articleStatus"/>
+        <result column="top" property="top"/>
+        <result column="visible" property="visible"/>
+        <result column="allow_forward" property="allowForward"/>
+        <result column="original" property="original"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="publish_time" property="publishTime"/>
+        <result column="username" property="username"/>
+        <result column="nickname" property="nickname"/>
+        <result column="email" property="email"/>
+        <result column="phone" property="phone"/>
+        <result column="gender" property="gender"/>
+        <result column="avatar" property="avatar"/>
+        <result column="profile" property="profile"/>
+        <result column="fans_count" property="fansCount"/>
+        <result column="follow_count" property="followCount"/>
+        <result column="article_count" property="articleCount"/>
+    </resultMap>
+
+    <!-- 根据ID查询文章 -->
+    <select id="selectById" resultMap="articleMap">
+        SELECT
         id, title, content, summary, cover_image, user_id, category_id, view_count, like_count, comment_count,
         collect_count, share_count, status, top, visible, allow_forward, original, original_url, keywords,
         last_edit_time, deleted, create_time, update_time, publish_time
-    </sql>
-
-    <!-- 文章基本字段, 用于列表查询-->
-    <sql id="basicColumns">
-        id, title, summary, cover_image, user_id, category_id, view_count, like_count, comment_count, collect_count,
-        share_count, status, top, visible, publish_time, deleted, create_time, update_time
-    </sql>
-
-    <select id="selectById" resultMap="articleMap">
-        SELECT
-        <include refid="allColumns"/>
         FROM article
         WHERE id = #{articleId} AND deleted = 1
     </select>
 
-    <select id="selectBasicByIds" resultMap="articleMap">
+    <!-- 根据查询条件获取文章用户VO列表 -->
+    <select id="selectArticleUsers" resultMap="articleUserVOMap">
         SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE id IN
-        <foreach collection="articleIds" item="id" separator="," open="(" close=")">
-            #{id}
-        </foreach>
-        AND deleted = 1
-    </select>
-
-    <select id="selectAllByIds" resultMap="articleMap">
-        SELECT
-        <include refid="allColumns"/>
-        FROM article
-        WHERE id IN
-        <foreach collection="articleIds" item="id" separator="," open="(" close=")">
-            #{id}
-        </foreach>
-        AND deleted = 1
-    </select>
-
-    <select id="selectByUserId" resultMap="articleMap">
-        SELECT
-        <include refid="allColumns"/>
-        FROM article
-        WHERE user_id = #{userId} AND deleted = 1
-        ORDER BY create_time DESC
-    </select>
-
-    <select id="selectByCategoryId" resultMap="articleMap">
-        SELECT
-        <include refid="allColumns"/>
-        FROM article
-        WHERE category_id = #{categoryId} AND deleted = 1 AND status = 1
-        ORDER BY create_time DESC
-    </select>
-
-    <select id="selectByTagId" resultMap="articleMap">
-        SELECT
-        <include refid="allColumns"/>
+        a.id,
+        a.title,
+        a.summary,
+        a.cover_image,
+        a.view_count,
+        a.like_count,
+        a.comment_count,
+        a.collect_count,
+        a.share_count,
+        a.status,
+        a.top,
+        a.publish_time,
+        a.create_time,
+        u.id AS user_id,
+        u.username,
+        u.nickname,
+        u.gender,
+        u.avatar,
+        u.status AS user_status
         FROM article a
-        JOIN article_tag at ON a.id = at.article_id
-        WHERE at.tag_id = #{tagId} AND a.deleted = 1 AND a.status = 1 AND at. deleted = 1
-        ORDER BY a.create_time DESC
+        LEFT JOIN user u ON a.user_id = u.id
+        <!-- 回收站筛选 -->
+        <if test="query.isRecycled != null and query.isRecycled == true">
+            WHERE a.deleted = 0
+        </if>
+        <if test="query.isRecycled == null or query.isRecycled == false">
+            WHERE a.deleted = 1
+        </if>
+        <!-- 用户ID筛选 -->
+        <if test="query.userId != null">
+            AND a.user_id = #{query.userId}
+        </if>
+        <!-- 状态筛选 -->
+        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
+            AND a.status = #{query.status}
+        </if>
+        <!-- 搜索关键词 -->
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (a.title LIKE CONCAT('%', #{query.keyword}, '%') OR a.content LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <!-- 分类筛选 -->
+        <if test="query.categoryId != null and query.categoryId != 0 ">
+            AND a.category_id = #{query.categoryId}
+        </if>
+        <!-- 置顶筛选 -->
+        <if test="query.top != null">
+            AND a.top = #{query.top}
+        </if>
+        <!-- 排序 -->
+        ORDER BY a.top DESC, a.create_time DESC
+        <!-- 分页 -->
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 
-    <select id="existsById" resultType="boolean">
-        SELECT COUNT(1) > 0
-        FROM article
-        WHERE id = #{articleId} AND deleted = 1
-    </select>
-
-    <select id="listRelatedByUserId" resultMap="articleMap">
+    <!-- 根据查询条件获取文章列表 -->
+    <select id="selectUserArticles" resultMap="articleMap">
         SELECT
-        <include refid="basicColumns"/>
+        id, title, content, summary, cover_image, user_id, category_id, view_count, like_count, comment_count,
+        collect_count, share_count, status, top, visible, allow_forward, original, original_url, keywords,
+        last_edit_time, deleted, create_time, update_time, publish_time
         FROM article
-        WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
-        ORDER BY create_time DESC
-        LIMIT 10
+        <!-- 回收站筛选 -->
+        <if test="query.isRecycled != null and query.isRecycled == true">
+            WHERE deleted = 0
+        </if>
+        <if test="query.isRecycled == null or query.isRecycled == false">
+            WHERE deleted = 1
+        </if>
+        <!-- 用户ID筛选 -->
+        <if test="query.userId != null">
+            AND user_id = #{query.userId}
+        </if>
+        <!-- 状态筛选 -->
+        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
+            AND status = #{query.status}
+        </if>
+        <!-- 搜索关键词 -->
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (title LIKE CONCAT('%', #{query.keyword}, '%') OR content LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <!-- 分类筛选 -->
+        <if test="query.categoryId != null">
+            AND category_id = #{query.categoryId}
+        </if>
+        <!-- 置顶筛选 -->
+        <if test="query.top != null">
+            AND top = #{query.top}
+        </if>
+        <!-- 排序 -->
+        ORDER BY top DESC, create_time DESC
+        <!-- 分页 -->
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 
-    <select id="selectLatestArticles" resultMap="articleMap">
+    <!-- 根据文章ID获取文章详情VO -->
+    <select id="selectArticleDetailById" resultMap="articleDetailVOMap">
         SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE status = 1 AND visible = 1 AND deleted = 1
-        ORDER BY publish_time DESC
-        LIMIT #{limit}
+        a.id,
+        a.title,
+        a.content,
+        a.summary,
+        a.cover_image,
+        a.view_count,
+        a.like_count,
+        a.comment_count,
+        a.collect_count,
+        a.share_count,
+        a.status,
+        a.top,
+        a.visible,
+        a.allow_forward,
+        a.original,
+        a.original_url,
+        a.keywords,
+        a.publish_time,
+        a.create_time,
+        a.update_time,
+        u.id AS user_id,
+        u.username,
+        u.nickname,
+        u.gender,
+        u.avatar,
+        u.status AS user_status,
+        c.id AS category_id,
+        c.name AS category_name
+        FROM article a
+        LEFT JOIN user u ON a.user_id = u.id
+        LEFT JOIN category c ON a.category_id = c.id
+        WHERE a.id = #{articleId} AND a.deleted = 1
     </select>
 
-    <select id="selectPopularArticles" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE status = 1 AND visible = 1 AND deleted = 1
-        ORDER BY view_count DESC
-        LIMIT #{limit}
+    <!-- 根据查询条件获取文章总数 -->
+    <select id="countByQuery" resultType="int">
+        SELECT COUNT(*)
+        FROM article a
+        <!-- 回收站筛选 -->
+        <if test="query.isRecycled != null and query.isRecycled == true">
+            WHERE a.deleted = 0
+        </if>
+        <if test="query.isRecycled == null or query.isRecycled == false">
+            WHERE a.deleted = 1
+        </if>
+        <!-- 用户ID筛选 -->
+        <if test="query.userId != null">
+            AND a.user_id = #{query.userId}
+        </if>
+        <!-- 状态筛选 -->
+        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
+            AND a.status = #{query.status}
+        </if>
+        <!-- 搜索关键词 -->
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (a.title LIKE CONCAT('%', #{query.keyword}, '%') OR a.content LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <!-- 分类筛选 -->
+        <if test="query.categoryId != null">
+            AND a.category_id = #{query.categoryId}
+        </if>
+        <!-- 置顶筛选 -->
+        <if test="query.top != null">
+            AND a.top = #{query.top}
+        </if>
     </select>
 
-    <select id="searchArticles" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND status = 1 AND
-        visible = 1 AND deleted = 1
-        ORDER BY create_time DESC
-    </select>
-
-    <select id="selectUserLatestArticles" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
-        ORDER BY publish_time DESC
-        LIMIT #{limit}
-    </select>
-
-    <select id="selectUserPopularArticles" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE user_id = #{userId} AND status = 1 AND visible = 1 AND deleted = 1
-        ORDER BY view_count DESC
-        LIMIT #{limit}
-    </select>
-
-    <select id="selectPublishedArticles" resultMap="articleMap">
-        SELECT
-        <include refid="allColumns"/>
-        FROM article
-        WHERE status = 1 AND deleted = 1
-        ORDER BY publish_time DESC
-    </select>
-
+    <!-- 新增文章 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO article (title, content, summary, cover_image, user_id, category_id, view_count, like_count,
         comment_count, collect_count, share_count, status, top, visible, allow_forward, original, original_url,
@@ -175,6 +274,7 @@
         #{originalUrl}, #{keywords}, #{lastEditTime}, #{deleted}, #{createTime}, #{updateTime}, #{publishTime})
     </insert>
 
+    <!-- 更新文章信息 -->
     <update id="update">
         UPDATE article
         <set>
@@ -203,342 +303,147 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 设置文章置顶 -->
+    <update id="setArticleTop">
+        UPDATE article
+        SET top = #{isTop}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 1
+    </update>
+
+    <!-- 更新文章浏览量 -->
     <update id="updateViewCount">
         UPDATE article SET view_count = view_count + 1 WHERE id = #{id} AND deleted = 1
     </update>
 
+    <!-- 更新文章点赞数 -->
     <update id="updateLikeCount">
         UPDATE article SET like_count = like_count + #{increment} WHERE id = #{id} AND deleted = 1
     </update>
 
+    <!-- 更新文章评论数 -->
     <update id="updateCommentCount">
         UPDATE article SET comment_count = comment_count + #{increment} WHERE id = #{id} AND deleted = 1
     </update>
 
+    <!-- 更新文章收藏数 -->
     <update id="updateCollectCount">
         UPDATE article SET collect_count = collect_count + #{increment} WHERE id = #{id} AND deleted = 1
     </update>
 
+    <!-- 更新文章分享数 -->
     <update id="updateShareCount">
         UPDATE article SET share_count = share_count + #{increment} WHERE id = #{id} AND deleted = 1
     </update>
 
-    <delete id="deleteById">
-        UPDATE article SET deleted = 0 WHERE id = #{articleId}
-    </delete>
-
-    <select id="selectAll" resultMap="articleMap">
-        SELECT
-        <include refid="allColumns"/>
-        FROM article
-        WHERE deleted = 1
-        <if test="params.status != null">
-            AND status = #{params.status}
-        </if>
-        <if test="params.userId != null">
-            AND user_id = #{params.userId}
-        </if>
-        <if test="params.categoryId != null">
-            AND category_id = #{params.categoryId}
-        </if>
-        ORDER BY create_time DESC
-    </select>
-
-    <select id="selectBasicArticles" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE deleted = 1 AND status = 1
-        ORDER BY create_time DESC
-        LIMIT #{limit}
-    </select>
-
-    <select id="selectBasicArticlesWithPagination" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE deleted = 1 AND status = 1
-        ORDER BY publish_time DESC
-        LIMIT #{offset}, #{limit}
-    </select>
-
-    <select id="selectPublishedArticlesWithPagination" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE deleted = 1 AND status = 1
-        ORDER BY publish_time DESC
-        LIMIT #{offset}, #{limit}
-    </select>
-
-    <select id="selectByCategoryIdWithPagination" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE category_id = #{categoryId} AND deleted = 1 AND status = 1
-        ORDER BY publish_time DESC
-        LIMIT #{offset}, #{limit}
-    </select>
-
-    <select id="searchArticlesWithPagination" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND deleted = 1 AND
-        status = 1 AND visible = 1
-        ORDER BY create_time DESC
-        LIMIT #{offset}, #{limit}
-    </select>
-
-    <select id="selectArticlesByUserIdsWithPagination" resultMap="articleMap">
-        SELECT
-        <include refid="basicColumns"/>
-        FROM article
-        WHERE user_id IN
-        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
-            #{userId}
-        </foreach>
-        AND deleted = 1 AND status = 1 AND visible = 1
-        ORDER BY publish_time DESC
-        LIMIT #{offset}, #{limit}
-    </select>
-
-    <select id="selectTotalArticles" resultType="int">
-        SELECT COUNT(1)
-        FROM article
-        WHERE deleted = 1
-    </select>
-
-    <select id="selectTotalPublishedArticles" resultType="int">
-        SELECT COUNT(1)
-        FROM article
-        WHERE deleted = 1 AND status = 1
-    </select>
-
-    <select id="selectTotalByCategoryId" resultType="int">
-        SELECT COUNT(1)
-        FROM article
-        WHERE category_id = #{categoryId} AND deleted = 1 AND status = 1
-    </select>
-
-    <select id="selectTotalByKeyword" resultType="int">
-        SELECT COUNT(1)
-        FROM article
-        WHERE (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%')) AND deleted = 1 AND
-        status = 1 AND visible = 1
-    </select>
-
-    <!-- 获取用户文章总览数据 -->
-    <select id="selectArticleOverview" resultType="map">
-        SELECT
-        COUNT(*) AS total_articles,
-        SUM(view_count) AS total_views,
-        SUM(like_count) AS total_likes,
-        SUM(comment_count) AS total_comments,
-        SUM(collect_count) AS total_collects,
-        SUM(share_count) AS total_shares
-        FROM article
-        WHERE user_id = #{userId} AND deleted = 1
-    </select>
-
-    <!-- 获取用户文章趋势数据 -->
-    <select id="selectArticleTrend" resultType="map">
-        SELECT
-        DATE(create_time) AS date,
-        COUNT(*) AS article_count,
-        SUM(view_count) AS view_count,
-        SUM(like_count) AS like_count,
-        SUM(comment_count) AS comment_count,
-        SUM(collect_count) AS collect_count,
-        SUM(share_count) AS share_count
-        FROM article
-        WHERE user_id = #{userId} AND deleted = 1 AND create_time >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
-        GROUP BY DATE(create_time)
-        ORDER BY date DESC
-    </select>
-
-    <delete id="permanentlyDeleteById">
-        DELETE FROM article where id = #{articleId}
-    </delete>
-
-    <!-- 更新文章审核状态 -->
+    <!-- 更新文章状态 -->
     <update id="updateArticleStatus">
         UPDATE article
         SET status = #{status}, update_time = NOW()
         WHERE id = #{id} AND deleted = 1
     </update>
 
-    <!-- 根据查询条件获取文章列表, 支持分页、状态筛选和搜索 -->
-    <select id="selectArticlesByQuery" resultMap="articleMap">
+    <!-- 彻底删除文章 -->
+    <delete id="permanentlyDelete">
+        DELETE FROM article WHERE id = #{id}
+    </delete>
+
+    <!-- 获取用户文章统计数据 -->
+    <select id="selectUserArticleStats" resultType="com.dawnbook.xxd.vo.ArticleStatResultVO">
         SELECT
-        <include refid="allColumns"/>
+        COUNT(*) AS totalArticles,
+        SUM(view_count) AS totalViews,
+        SUM(like_count) AS totalLikes,
+        SUM(comment_count) AS totalComments,
+        SUM(collect_count) AS totalCollects,
+        SUM(share_count) AS totalShares
         FROM article
-        <!-- 回收站筛选 -->
-        <if test="query.isRecycled != null and query.isRecycled == true">
-            WHERE deleted = 0
-        </if>
-        <if test="query.isRecycled == null or query.isRecycled == false">
-            WHERE deleted = 1
-        </if>
-        <!-- 用户ID筛选 -->
-        <if test="query.userId != null">
-            AND user_id = #{query.userId}
-        </if>
-        <!-- 状态筛选 -->
-        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
-            AND status = #{query.status}
-        </if>
-        <!-- 搜索关键词 -->
-        <if test="query.keyword != null and query.keyword != ''">
-            AND (title LIKE CONCAT('%', #{query.keyword}, '%') OR content LIKE CONCAT('%', #{query.keyword}, '%'))
-        </if>
-        <!-- 分类筛选 -->
-        <if test="query.categoryId != null">
-            AND category_id = #{query.categoryId}
-        </if>
-        <!-- 置顶筛选 -->
-        <if test="query.top != null">
-            AND top = #{query.top}
-        </if>
-        <!-- 排序 -->
-        ORDER BY top DESC, create_time DESC
-        <!-- 分页 -->
-        <if test="query.pageNum != null and query.pageSize != null">
-            LIMIT #{query.pageSize} OFFSET #{query.offset}
+        WHERE user_id = #{userId} AND deleted = 1
+        <if test="startTime != null">
+            AND create_time >= #{startTime}
         </if>
     </select>
 
-    <!-- 根据查询条件获取文章总数 -->
-    <select id="selectTotalByQuery" resultType="int">
-        SELECT COUNT(1)
-        FROM article
-        <!-- 回收站筛选 -->
-        <if test="query.isRecycled != null and query.isRecycled == true">
-            WHERE deleted = 0
-        </if>
-        <if test="query.isRecycled == null or query.isRecycled == false">
-            WHERE deleted = 1
-        </if>
-        <!-- 用户ID筛选 -->
-        <if test="query.userId != null">
-            AND user_id = #{query.userId}
-        </if>
-        <!-- 状态筛选 -->
-        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
-            AND status = #{query.status}
-        </if>
-        <!-- 搜索关键词 -->
-        <if test="query.keyword != null and query.keyword != ''">
-            AND (title LIKE CONCAT('%', #{query.keyword}, '%') OR content LIKE CONCAT('%', #{query.keyword}, '%'))
-        </if>
-        <!-- 分类筛选 -->
-        <if test="query.categoryId != null">
-            AND category_id = #{query.categoryId}
-        </if>
-        <!-- 置顶筛选 -->
-        <if test="query.top != null">
-            AND top = #{query.top}
-        </if>
-    </select>
-
-    <!-- 根据查询条件获取文章列表, 支持分页、状态筛选和搜索 -->
-    <select id="selectByQueryWithPagination" resultMap="articleMap">
-        SELECT
-        <include refid="allColumns"/>
-        FROM article
-        <!-- 回收站筛选 -->
-        <if test="query.isRecycled != null and query.isRecycled == true">
-            WHERE deleted = 0
-        </if>
-        <if test="query.isRecycled == null or query.isRecycled == false">
-            WHERE deleted = 1
-        </if>
-        <!-- 用户ID筛选 -->
-        <if test="query.userId != null">
-            AND user_id = #{query.userId}
-        </if>
-        <!-- 状态筛选 -->
-        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
-            AND status = #{query.status}
-        </if>
-        <!-- 搜索关键词 -->
-        <if test="query.keyword != null and query.keyword != ''">
-            AND (title LIKE CONCAT('%', #{query.keyword}, '%') OR content LIKE CONCAT('%', #{query.keyword}, '%'))
-        </if>
-        <!-- 分类筛选 -->
-        <if test="query.categoryId != null">
-            AND category_id = #{query.categoryId}
-        </if>
-        <!-- 置顶筛选 -->
-        <if test="query.top != null">
-            AND top = #{query.top}
-        </if>
-        <!-- 排序 -->
-        ORDER BY top DESC, create_time DESC
-        <!-- 分页 -->
-        <if test="limit != null and offset != null">
-            LIMIT #{limit} OFFSET #{offset}
-        </if>
-
-    </select>
-
-    <resultMap id="pendingArticleVOMap" type="com.dawnbook.xxd.vo.PendingArticleVO">
-        <id column="id" property="id"/>
-        <result column="title" property="title"/>
-        <result column="create_time" property="createTime"/>
-        <result column="status" property="status"/>
-        <result column="summary" property="summary"/>
-        <result column="user_id" property="userId"/>
-        <result column="username" property="username"/>
-        <result column="nickname" property="nickname"/>
-    </resultMap>
-
-    <select id="selectPendingArticles" resultMap="pendingArticleVOMap">
+    <!-- 获取文章管理VO列表 -->
+    <select id="selectArticleManageList" resultType="com.dawnbook.xxd.vo.ArticleManageVO">
         SELECT
         a.id,
         a.title,
-        a.create_time,
-        a.status,
         a.summary,
-        u.id AS user_id,
+        a.view_count AS viewCount,
+        a.like_count AS likeCount,
+        a.comment_count AS commentCount,
+        a.collect_count AS articleCollectCount,
+        a.share_count AS shareCount,
+        a.top,
+        a.status AS articleStatus,
+        a.publish_time AS publishTime,
+        a.user_id AS userId,
+        u.username,
+        u.nickname,
+        u.avatar,
+        c.id AS categoryId,
+        c.name AS categoryName
+        FROM article a
+        LEFT JOIN user u ON a.user_id = u.id
+        LEFT JOIN category c ON a.category_id = c.id
+        WHERE a.deleted = 1
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (a.title LIKE CONCAT('%', #{query.keyword}, '%') OR a.content LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.categoryId != null">
+            AND a.category_id = #{query.categoryId}
+        </if>
+        <if test="query.status != null">
+            AND a.status = #{query.status}
+        </if>
+        <if test="query.userId != null">
+            AND a.user_id = #{query.userId}
+        </if>
+        ORDER BY a.top DESC, a.create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 获取待审核文章VO列表 -->
+    <select id="selectPendingArticles" resultType="com.dawnbook.xxd.vo.PendingArticleVO">
+        SELECT
+        a.id,
+        a.title,
+        a.summary,
+        a.create_time AS createTime,
+        a.status,
+        a.user_id AS userId,
         u.username,
         u.nickname
         FROM article a
-        INNER JOIN user u ON a.user_id = u.id
-        <where>
-            a.status = 2 and a.deleted = 1
-            <if test="query.title != null">
-                    AND a.title LIKE CONCAT('%', #{query.title}, '%')
-            </if>
-            <if test="query.username != null">
-                    AND u.username LIKE CONCAT('%', #{query.username}, '%')
-            </if>
-            <if test="query.nickname != null">
-                    AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
-            </if>
-        </where>
-        ORDER BY create_time ASC
-        <if test="offset != null and limit != null">
-            LIMIT #{limit} OFFSET #{offset}
+        LEFT JOIN user u ON a.user_id = u.id
+        WHERE a.deleted = 1 AND a.status = 2 <!-- 3 表示待审核状态 -->
+        <if test="query.title != null and query.title != ''">
+            AND a.title LIKE CONCAT('%', #{query.title}, '%')
+        </if>
+        <if test="query.username != null and query.username != ''">
+            AND u.username LIKE CONCAT('%', #{query.username}, '%')
+        </if>
+        <if test="query.nickname != null and query.nickname != ''">
+            AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
+        </if>
+        ORDER BY a.create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计待审核文章总数 -->
+    <select id="countPendingArticles" resultType="int">
+        SELECT COUNT(*)
+        FROM article a
+        LEFT JOIN user u ON a.user_id = u.id
+        WHERE a.deleted = 1 AND a.status = 2 <!-- 2 表示待审核状态 -->
+        <if test="query.title != null and query.title != ''">
+            AND a.title LIKE CONCAT('%', #{query.title}, '%')
+        </if>
+        <if test="query.username != null and query.username != ''">
+            AND u.username LIKE CONCAT('%', #{query.username}, '%')
+        </if>
+        <if test="query.nickname != null and query.nickname != ''">
+            AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
         </if>
     </select>
-
-    <select id="selectPendingArticlesCount" resultType="int">
-        SELECT COUNT(1)
-        FROM article a
-        INNER JOIN user u ON a.user_id = u.id
-        <where>
-            a.status = 2 and a.deleted = 1
-            <if test="query.title != null">
-                AND a.title LIKE CONCAT('%', #{query.title}, '%')
-            </if>
-            <if test="query.username != null">
-                AND u.username LIKE CONCAT('%', #{query.username}, '%')
-            </if>
-            <if test="query.nickname != null">
-                AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
-            </if>
-        </where>
-    </select>
-
 </mapper>

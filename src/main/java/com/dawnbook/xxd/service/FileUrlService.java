@@ -4,6 +4,7 @@ import com.dawnbook.xxd.vo.ArticleUserVO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.vo.ArticleCommentVO;
+import com.dawnbook.xxd.vo.ArticleDetailVO;
 
 import java.util.List;
 
@@ -42,4 +43,16 @@ public interface FileUrlService {
      * @param article 文章对象
      */
     void ensureArticleCoverIsFullUrl(Article article);
+
+    /**
+     * 确保ArticleDetailVO中的封面图字段是完整的预签名URL
+     * @param articleDetailVO 文章详情VO
+     */
+    void ensureArticleDetailCoverIsFullUrl(ArticleDetailVO articleDetailVO);
+
+    /**
+     * 确保ArticleDetailVO中的用户头像字段是完整的预签名URL
+     * @param articleDetailVO 文章详情VO
+     */
+    void ensureArticleDetailUserAvatarIsFullUrl(ArticleDetailVO articleDetailVO);
 }

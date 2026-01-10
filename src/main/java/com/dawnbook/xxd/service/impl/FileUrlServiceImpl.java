@@ -1,10 +1,10 @@
 package com.dawnbook.xxd.service.impl;
 
+import com.dawnbook.xxd.vo.ArticleDetailVO;
 import com.dawnbook.xxd.vo.ArticleUserVO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.service.FileUrlService;
-import com.dawnbook.xxd.service.MinioService;
 import com.dawnbook.xxd.vo.ArticleCommentVO;
 import com.dawnbook.xxd.config.MinioProperties;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class FileUrlServiceImpl implements FileUrlService {
 
-    private final MinioService minioService;
     private final MinioProperties minioProperties;
 
     public static final String PREFIX_URL = "http://";
@@ -41,8 +40,7 @@ public class FileUrlServiceImpl implements FileUrlService {
 
         // 构建完整的Minio访问URL
         // 格式: <minio-endpoint>/<bucket-name>/<file-url>
-        String fullUrl = minioProperties.getEndpoint() + "/" + minioProperties.getBucketName() + "/" + fileUrl;
-        return fullUrl;
+        return minioProperties.getEndpoint() + "/" + minioProperties.getBucketName() + "/" + fileUrl;
     }
 
     @Override
@@ -99,5 +97,25 @@ public class FileUrlServiceImpl implements FileUrlService {
 
         String fullCoverUrl = convertToFullUrl(article.getCoverImage());
         article.setCoverImage(fullCoverUrl);
+    }
+
+    @Override
+    public void ensureArticleDetailCoverIsFullUrl(ArticleDetailVO articleDetailVO) {
+        if (articleDetailVO == null) {
+            return;
+        }
+
+        String fullCoverUrl = convertToFullUrl(articleDetailVO.getCoverImage());
+        articleDetailVO.setCoverImage(fullCoverUrl);
+    }
+
+    @Override
+    public void ensureArticleDetailUserAvatarIsFullUrl(ArticleDetailVO articleDetailVO) {
+        if (articleDetailVO == null) {
+            return;
+        }
+
+        String fullCoverUrl = convertToFullUrl(articleDetailVO.getAvatar());
+        articleDetailVO.setAvatar(fullCoverUrl);
     }
 }

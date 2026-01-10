@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dawnbook.xxd.mapper.ArticleShareMapper">
+
+    <!-- 插入文章转发记录 -->
+    <insert id="insert" parameterType="com.dawnbook.xxd.entity.model.ArticleShare">
+        INSERT INTO article_share (user_id,
+                                   article_id,
+                                   share_time,
+                                   share_channel,
+                                   create_time,
+                                   update_time,
+                                   deleted)
+        VALUES (#{userId},
+                #{articleId},
+                #{shareTime},
+                #{shareChannel},
+                NOW(),
+                NOW(),
+                1)
+    </insert>
+
+    <!-- 根据用户ID和文章ID查询转发记录 -->
+    <select id="selectByUserIdAndArticleId" resultType="com.dawnbook.xxd.entity.model.ArticleShare">
+        SELECT id,
+               user_id       AS userId,
+               article_id    AS articleId,
+               share_time    AS shareTime,
+               share_channel AS shareChannel,
+               create_time   AS createTime,
+               update_time   AS updateTime,
+               deleted
+        FROM article_share
+        WHERE user_id = #{userId}
+          AND article_id = #{articleId}
+          AND deleted = 1
+    </select>
+
+    <!-- 根据用户ID和文章ID删除转发记录（软删除） -->
+    <update id="deleteByUserIdAndArticleId">
+        DELETE FROM article_share
+        WHERE user_id = #{userId}
+          AND article_id = #{articleId}
+    </update>
+
+    <!-- 根据文章ID查询转发记录 -->
+    <select id="selectByArticleId" resultType="com.dawnbook.xxd.entity.model.ArticleShare">
+        SELECT id,
+               user_id       AS userId,
+               article_id    AS articleId,
+               share_time    AS shareTime,
+               share_channel AS shareChannel,
+               create_time   AS createTime,
+               update_time   AS updateTime,
+               deleted
+        FROM article_share
+        WHERE article_id = #{articleId}
+          AND deleted = 1
+        ORDER BY share_time DESC
+    </select>
+
+    <!-- 根据用户ID查询转发记录 -->
+    <select id="selectByUserId" resultType="com.dawnbook.xxd.entity.model.ArticleShare">
+        SELECT id,
+               user_id       AS userId,
+               article_id    AS articleId,
+               share_time    AS shareTime,
+               share_channel AS shareChannel,
+               create_time   AS createTime,
+               update_time   AS updateTime,
+               deleted
+        FROM article_share
+        WHERE user_id = #{userId}
+          AND deleted = 1
+        ORDER BY share_time DESC
+    </select>
+
+    <!-- 根据文章ID统计转发数量（只统计未删除的记录） -->
+    <select id="countByArticleId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM article_share
+        WHERE article_id = #{articleId}
+          AND deleted = 1
+    </select>
+
+    <!-- 根据用户ID统计转发数量（只统计未删除的记录） -->
+    <select id="countByUserId" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM article_share
+        WHERE user_id = #{userId}
+          AND deleted = 1
+    </select>
+
+</mapper>

@@ -36,7 +36,6 @@ public class IndexController {
     @GetMapping("/banner")
     public Result<List<?>> getBannerList() {
         log.info("获取首页轮播图");
-        // TODO 待实现
         return Result.success();
     }
 
@@ -49,19 +48,9 @@ public class IndexController {
     @GetMapping("/articleList")
     public Result<PageResult<ArticleUserVO>> getArticleList(ArticleQueryDTO queryDTO) {
         log.info("获取文章列表, 查询参数:{}", queryDTO);
-        List<ArticleUserVO> ArticleUserVO = articleService.getArticlesList(queryDTO);
-        int total = articleService.countArticles(queryDTO);
-
-        PageResult<ArticleUserVO> pageResult = PageResult.build(
-                ArticleUserVO,
-                (long) total,
-                queryDTO.getPageNum(),
-                queryDTO.getPageSize()
-        );
-
-        return Result.success(pageResult);
+        PageResult<ArticleUserVO> result = articleService.getArticleList(queryDTO);
+        return Result.success(result);
     }
-
 
 
     /**
@@ -75,18 +64,8 @@ public class IndexController {
     public Result<PageResult<ArticleUserVO>> searchArticles(@RequestParam ArticleQueryDTO articleQueryDto) {
         log.info("搜索文章, 关键词:{}, 页码:{}, 每页大小:{}", articleQueryDto.getKeyword(), articleQueryDto.getPageNum(), articleQueryDto.getPageSize());
 
-        List<ArticleUserVO> articleUserVOList = articleService.searchArticles(articleQueryDto);
-        int total = 0; articleService.getTotalArticlesByQuery(articleQueryDto);
-        if(articleUserVOList != null && !articleUserVOList.isEmpty()){
-            total = articleUserVOList.size();
-        }
-        PageResult<ArticleUserVO> pageResponse = PageResult.build(
-                articleUserVOList,
-                (long) total,
-                articleQueryDto.getPageNum(),
-                articleQueryDto.getPageSize()
-        );
-        return Result.success(pageResponse);
+        PageResult<ArticleUserVO> result = articleService.getArticleList(articleQueryDto);
+        return Result.success(result);
     }
 
     /**

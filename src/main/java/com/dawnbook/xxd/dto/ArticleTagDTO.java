@@ -72,11 +72,6 @@ public class ArticleTagDTO {
     private Boolean original;
 
     /**
-     * 是否删除
-     */
-    private Boolean deleted;
-
-    /**
      * 创建时间
      */
     private LocalDateTime createTime;
@@ -111,7 +106,6 @@ public class ArticleTagDTO {
                 ", visible=" + visible +
                 ", allowForward=" + allowForward +
                 ", original=" + original +
-                ", deleted=" + deleted +
                 ", createTime=" + createTime +
                 ", updateTime=" + updateTime +
                 ", publishTime=" + publishTime +

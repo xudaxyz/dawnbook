@@ -20,7 +20,7 @@
     </insert>
 
     <delete id="deleteByUserIdAndArticleId">
-        UPDATE article_like SET deleted = 0 WHERE user_id = #{userId} AND article_id = #{articleId}
+        delete from article_like WHERE user_id = #{userId} AND article_id = #{articleId}
     </delete>
 
     <select id="selectByUserIdAndArticleId" resultMap="articleLikeMap">
