@@ -30,80 +30,65 @@ public class Result<T> {
         this.data = data;
     }
 
-    public static <T> Result<T> success(ResponseCode responseCode) {
-        return new Result<>(responseCode.getCode(), responseCode.getMessage(), null);
-    }
-
-    // 静态方法, 成功响应
-    public static <T> Result<T> success(T data) {
-        return new Result<>(ResponseCode.SUCCESS.getCode(), ResponseCode.SUCCESS.getMessage(), data);
-    }
-
     public static <T> Result<T> success() {
-        return new Result<>(ResponseCode.SUCCESS.getCode(), ResponseCode.SUCCESS.getMessage(), null);
+        return new Result<>(200, ResponseCode.SUCCESS.getMessage(), null);
     }
 
-    /**
-     * 带自定义消息的成功响应
-     */
-    public static <T> Result<T> success(String message, T data) {
-        return new Result<>(ResponseCode.SUCCESS.getCode(), message, data);
+    public static <T> Result<T> success(int code) {
+        return new Result<>(code, ResponseCode.SUCCESS.getMessage(), null);
     }
 
-    /**
-     * 带自定义消息的成功响应(无数据)
-     */
     public static <T> Result<T> success(String message) {
-        return new Result<>(ResponseCode.SUCCESS.getCode(), message, null);
+        return new Result<>(200, message, null);
     }
 
-    /**
-     * 带自定义消息的成功响应(无数据)
-     */
+    public static <T> Result<T> success(ResponseCode responseCode) {
+        return new Result<>(200, responseCode.getMessage(), null);
+    }
+
+    public static <T> Result<T> success(T data) {
+        return new Result<>(200, ResponseCode.SUCCESS.getMessage(), data);
+    }
+
+    public static <T> Result<T> success(ResponseCode responseCode, T data) {
+        return new Result<>(200, responseCode.getMessage(), data);
+    }
+
+    public static <T> Result<T> success(String message, T data) {
+        return new Result<>(200, message, data);
+    }
+
     public static <T> Result<T> success(ResponseCode responseCode, Object... args) {
-        return new Result<>(ResponseCode.SUCCESS.getCode(), responseCode.format(responseCode.getMessage(), args), null);
+        return new Result<>(200, responseCode.format(responseCode.getMessage(), args), null);
     }
 
-    // 静态方法, 错误响应
+    public static <T> Result<T> error(int code) {
+        return new Result<>(code, ResponseCode.INTERNAL_SERVER_ERROR.getMessage(), null);
+    }
+
     public static <T> Result<T> error(int code, String message) {
         return new Result<>(code, message, null);
     }
 
-    // 使用枚举的错误响应
+    public static <T> Result<T> error(String message) {
+        return new Result<>(500, message, null);
+    }
+
     public static <T> Result<T> error(ResponseCode responseCode) {
-        return new Result<>(responseCode.getCode(), responseCode.getMessage(), null);
+        return new Result<>(500, responseCode.getMessage(), null);
     }
 
-    // 带自定义消息的错误响应
-    public static <T> Result<T> error(ResponseCode responseCode, String message) {
-        return new Result<>(responseCode.getCode(), message, null);
+    public static <T> Result<T> error(ResponseCode responseCode, Object... args) {
+        return new Result<>(500, responseCode.format(responseCode.getMessage(), args), null);
     }
 
-    /**
-     * 参数错误响应
-     */
-    public static <T> Result<T> badRequest(String message) {
-        return new Result<>(ResponseCode.BAD_REQUEST.getCode(), message, null);
+    public static <T> Result<T> error(int code, ResponseCode responseCode, String message) {
+        return new Result<>(code, responseCode.getMessage(), null);
     }
 
-    /**
-     * 未授权响应
-     */
-    public static <T> Result<T> unauthorized(String message) {
-        return new Result<>(ResponseCode.UNAUTHORIZED.getCode(), message, null);
+    public static Result<String> error(int code, ResponseCode responseCode) {
+        return new Result<>(code, responseCode.getMessage(), null);
     }
 
-    /**
-     * 权限不足响应
-     */
-    public static <T> Result<T> forbidden(String message) {
-        return new Result<>(ResponseCode.FORBIDDEN.getCode(), message, null);
-    }
 
-    /**
-     * 资源不存在响应
-     */
-    public static <T> Result<T> notFound(String message) {
-        return new Result<>(ResponseCode.NOT_FOUND.getCode(), message, null);
-    }
 }

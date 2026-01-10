@@ -34,7 +34,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<Result<?>> handleUnauthorizedException(UnauthorizedException e) {
         log.error("未授权异常: {}", e.getMessage(), e);
-        return createResponseEntity(ResponseCode.UNAUTHORIZED.getCode(), ResponseCode.UNAUTHORIZED, e.getMessage());
+        return createResponseEntity(401, ResponseCode.UNAUTHORIZED, e.getMessage());
     }
 
     /**
@@ -43,7 +43,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<Result<?>> handleForbiddenException(ForbiddenException e) {
         log.error("权限不足异常: {}", e.getMessage(), e);
-        return createResponseEntity(ResponseCode.FORBIDDEN.getCode(), ResponseCode.FORBIDDEN, e.getMessage());
+        return createResponseEntity(403, ResponseCode.FORBIDDEN, e.getMessage());
     }
 
     /**
@@ -52,7 +52,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Result<?>> handleResourceNotFoundException(ResourceNotFoundException e) {
         log.error("资源未找到异常: {}", e.getMessage(), e);
-        return createResponseEntity(ResponseCode.NOT_FOUND.getCode(), ResponseCode.NOT_FOUND, e.getMessage());
+        return createResponseEntity(404, ResponseCode.NOT_FOUND, e.getMessage());
     }
 
     /**
@@ -113,7 +113,7 @@ public class GlobalExceptionHandler {
             default -> {
             }
         }
-        return createResponseEntity(ResponseCode.UNAUTHORIZED.getCode(), ResponseCode.UNAUTHORIZED, errorMessage);
+        return createResponseEntity(401, ResponseCode.UNAUTHORIZED, errorMessage);
     }
 
     /**
@@ -122,7 +122,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Result<?>> handleException(Exception e) {
         log.error("系统内部异常: {}", e.getMessage(), e);
-        return createResponseEntity(ResponseCode.INTERNAL_SERVER_ERROR.getCode(), ResponseCode.INTERNAL_SERVER_ERROR, "系统内部错误, 请稍后重试");
+        return createResponseEntity(500, ResponseCode.INTERNAL_SERVER_ERROR, "系统内部错误, 请稍后重试");
     }
 
     /**

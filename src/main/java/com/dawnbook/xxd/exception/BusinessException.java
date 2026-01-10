@@ -18,19 +18,19 @@ public class BusinessException extends RuntimeException {
     private String message;  // 错误信息
 
     public BusinessException() {
-        this.code = ResponseCode.INTERNAL_SERVER_ERROR.getCode();
+        this.code = 500;
         this.message = ResponseCode.INTERNAL_SERVER_ERROR.getMessage();
     }
 
     public BusinessException(String message) {
         super(message);
-        this.code = ResponseCode.BUSINESS_ERROR.getCode();
+        this.code = 500;
         this.message = message;
     }
 
     public BusinessException(String message, Throwable cause) {
         super(message, cause);
-        this.code = ResponseCode.BUSINESS_ERROR.getCode();
+        this.code = 500;
         this.message = message;
     }
 
@@ -48,26 +48,22 @@ public class BusinessException extends RuntimeException {
 
     public BusinessException(ResponseCode responseCode) {
         super(responseCode.getMessage());
-        this.code = responseCode.getCode();
         this.message = responseCode.getMessage();
     }
 
     public BusinessException(ResponseCode responseCode, Throwable cause) {
         super(responseCode.getMessage(), cause);
-        this.code = responseCode.getCode();
         this.message = responseCode.getMessage();
     }
 
     public BusinessException(ResponseCode responseCode, String message) {
         super(responseCode.format(responseCode.getMessage(), message));
-        this.code = responseCode.getCode();
         this.message = responseCode.format(responseCode.getMessage(), message);
     }
 
     public BusinessException(ResponseCode responseCode, String message, Throwable cause) {
-        super(message, cause);
-        this.code = responseCode.getCode();
-        this.message = message;
+        super(responseCode.format(responseCode.getMessage(), message), cause);
+        this.message = responseCode.format(responseCode.getMessage(), message);
     }
 
     /**
@@ -75,7 +71,6 @@ public class BusinessException extends RuntimeException {
      */
     public BusinessException(ResponseCode responseCode, Object... args) {
         super(responseCode.format(responseCode.getMessage(), args));
-        this.code = responseCode.getCode();
         this.message = responseCode.format(responseCode.getMessage(), args);
     }
 
