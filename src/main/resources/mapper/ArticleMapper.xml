@@ -476,7 +476,10 @@
         <!-- 排序 -->
         ORDER BY top DESC, create_time DESC
         <!-- 分页 -->
-        LIMIT #{limit} OFFSET #{offset}
+        <if test="limit != null and offset != null">
+            LIMIT #{limit} OFFSET #{offset}
+        </if>
+
     </select>
 
     <resultMap id="pendingArticleVOMap" type="com.dawnbook.xxd.vo.PendingArticleVO">

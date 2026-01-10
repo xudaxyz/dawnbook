@@ -398,10 +398,10 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public List<ArticleUserVO> getArticlesByType(String articleType, int pageSize, int pageNum) {
         ArticleQueryDTO articleQueryDTO = new ArticleQueryDTO();
-        if(articleType != null ){
+        if (articleType != null) {
             // TODO 补充查询条件
             articleQueryDTO.setArticleType(articleType);
-            if(articleType.equals("recommend") || articleType.equals("hot")) {
+            if (articleType.equals("recommend") || articleType.equals("hot")) {
                 return getArticleUserVOByQuery(articleQueryDTO, true);
             }
         }
@@ -411,6 +411,10 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public List<ArticleUserVO> getArticleUsersByCategory(Long categoryId, int pageSize, int pageNum) {
         ArticleQueryDTO articleQueryDTO = new ArticleQueryDTO();
+        // 如果categoryId为0, 则表示查询所有文章
+        if (categoryId == 0) {
+            categoryId = null;
+        }
         articleQueryDTO.setCategoryId(categoryId);
         articleQueryDTO.setPageSize(pageSize);
         articleQueryDTO.setPageNum(pageNum);
@@ -430,7 +434,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public List<ArticleManageVO> getArticleManageList(ArticleQueryDTO queryDTO) {
-        if(queryDTO == null){
+        if (queryDTO == null) {
             throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
         }
         Integer pageSize = queryDTO.getPageSize();
@@ -485,7 +489,6 @@ public class ArticleServiceImpl implements ArticleService {
     public int getTotalArticlesByQuery(ArticleQueryDTO queryDTO) {
         return countArticles(queryDTO);
     }
-
 
 
     @Override
