@@ -4,14 +4,12 @@ import com.dawnbook.xxd.annotation.CurrentUser;
 import com.dawnbook.xxd.annotation.RequireAuth;
 import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.common.Result;
-import com.dawnbook.xxd.entity.model.ArticleReport;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.service.ArticleReportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 /**
  * 文章举报控制器（前台）
@@ -19,7 +17,7 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/articles/{articleId}/reports")
+@RequestMapping("/reports")
 public class ArticleReportController {
 
     private final ArticleReportService articleReportService;
@@ -34,7 +32,7 @@ public class ArticleReportController {
      * @return 举报结果
      */
     @RequireAuth
-    @PostMapping
+    @PostMapping("/article/{articleId}")
     public Result<?> submitReport(@PathVariable Long articleId,
                                   @RequestParam Integer reportReason,
                                   @RequestParam(required = false) String reportDescription,

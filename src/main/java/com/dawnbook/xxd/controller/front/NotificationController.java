@@ -26,6 +26,19 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     /**
+     * 获取当前用户未读通知数量
+     *
+     * @param currentUser 当前登录用户
+     * @return 未读通知数量
+     */
+    @RequireAuth
+    @GetMapping("/unreadCount")
+    public Result<Long> getUnreadCount(@CurrentUser User currentUser) {
+        long unreadCount = notificationService.getUnreadCount(currentUser.getId());
+        return Result.success(unreadCount);
+    }
+
+    /**
      * 获取当前用户通知列表
      *
      * @param page        页码, 默认1
@@ -33,8 +46,8 @@ public class NotificationController {
      * @param currentUser 当前登录用户
      * @return 通知列表
      */
-    @GetMapping
     @RequireAuth
+    @GetMapping
     public Result<NotificationResultVO> getMyNotifications(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize,
@@ -53,26 +66,13 @@ public class NotificationController {
     }
 
     /**
-     * 获取当前用户未读通知数量
-     *
-     * @param currentUser 当前登录用户
-     * @return 未读通知数量
-     */
-    @GetMapping("/unreadCount")
-    @RequireAuth
-    public Result<Long> getUnreadCount(@CurrentUser User currentUser) {
-        long unreadCount = notificationService.getUnreadCount(currentUser.getId());
-        return Result.success(unreadCount);
-    }
-
-    /**
      * 标记通知为已读
      *
      * @param id 通知ID
      * @return 操作结果
      */
-    @PutMapping("/{id}/read")
     @RequireAuth
+    @PutMapping("/{id}/read")
     public Result<?> markAsRead(@PathVariable Long id) {
         notificationService.markAsRead(id);
         return Result.success(ResponseCode.NOTIFICATION_MARK_READ_SUCCESS);
@@ -84,8 +84,8 @@ public class NotificationController {
      * @param currentUser 当前登录用户
      * @return 操作结果
      */
-    @PutMapping("/read-all")
     @RequireAuth
+    @PutMapping("/read-all")
     public Result<?> markAllAsRead(@CurrentUser User currentUser) {
         notificationService.markAllAsRead(currentUser.getId());
         return Result.success(ResponseCode.NOTIFICATION_MARK_READ_SUCCESS);
@@ -97,8 +97,8 @@ public class NotificationController {
      * @param id 通知ID
      * @return 操作结果
      */
-    @DeleteMapping("/{id}")
     @RequireAuth
+    @DeleteMapping("/{id}")
     public Result<?> deleteById(@PathVariable Long id) {
         notificationService.deleteById(id);
         return Result.success(ResponseCode.NOTIFICATION_DELETE_SUCCESS);
@@ -110,8 +110,8 @@ public class NotificationController {
      * @param ids 通知ID列表
      * @return 操作结果
      */
-    @DeleteMapping("/batch")
     @RequireAuth
+    @DeleteMapping("/batch")
     public Result<?> batchDelete(@RequestBody List<Long> ids) {
         notificationService.batchDelete(ids);
         return Result.success(ResponseCode.NOTIFICATION_DELETE_SUCCESS);

@@ -11,13 +11,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * 文章点赞控制器
+ * 点赞控制器
  * 统一管理文章点赞相关功能
  */
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/articles/{articleId}/likes")
+@RequestMapping("/like")
 public class ArticleLikeController {
 
     private final ArticleLikeService articleLikeService;
@@ -30,7 +30,7 @@ public class ArticleLikeController {
      * @return 点赞结果
      */
     @RequireAuth
-    @PostMapping
+    @PostMapping("/article/{articleId}")
     public Result<?> likeArticle(@PathVariable Long articleId, @CurrentUser User currentUser) {
         boolean success = articleLikeService.likeArticle(currentUser.getId(), articleId);
         if (success) {
@@ -48,7 +48,7 @@ public class ArticleLikeController {
      * @return 取消点赞结果
      */
     @RequireAuth
-    @DeleteMapping
+    @PostMapping("/article/cancel/{articleId}")
     public Result<?> unlikeArticle(@PathVariable Long articleId, @CurrentUser User currentUser) {
         boolean success = articleLikeService.unlikeArticle(currentUser.getId(), articleId);
         if (success) {
@@ -66,7 +66,7 @@ public class ArticleLikeController {
      * @return 是否已点赞
      */
     @RequireAuth
-    @GetMapping("/status")
+    @GetMapping("/article/{articleId}/status")
     public Result<Boolean> checkLikeStatus(@PathVariable Long articleId, @CurrentUser User currentUser) {
         boolean isLiked = articleLikeService.isLiked(currentUser.getId(), articleId);
         return Result.success(isLiked);
@@ -78,23 +78,9 @@ public class ArticleLikeController {
      * @param articleId 文章ID
      * @return 点赞数量
      */
-    @GetMapping("/count")
+    @GetMapping("/article/{articleId}/count")
     public Result<Long> getLikeCount(@PathVariable Long articleId) {
         long likeCount = articleLikeService.getLikeCount(articleId);
         return Result.success(likeCount);
-    }
-
-    /**
-     * 检查是否已点赞（兼容旧接口）
-     *
-     * @param articleId   文章ID
-     * @param currentUser 当前登录用户
-     * @return 是否已点赞
-     */
-    @RequireAuth
-    @GetMapping("/is-liked")
-    public Result<Boolean> isArticleLiked(@PathVariable Long articleId, @CurrentUser User currentUser) {
-        boolean isLiked = articleLikeService.isLiked(currentUser.getId(), articleId);
-        return Result.success(isLiked);
     }
 }

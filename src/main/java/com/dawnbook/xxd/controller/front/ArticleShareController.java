@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/articles/{articleId}/shares")
+@RequestMapping("/share")
 public class ArticleShareController {
 
     private final ArticleShareService articleShareService;
@@ -31,7 +31,7 @@ public class ArticleShareController {
      * @return 转发结果
      */
     @RequireAuth
-    @PostMapping
+    @PostMapping("/article/{articleId}")
     public Result<?> shareArticle(@PathVariable Long articleId, @RequestParam(required = false) String shareChannel, @CurrentUser User currentUser) {
         log.info("用户转发文章: userId: {}, articleId: {}, channel: {}", currentUser.getId(), articleId, shareChannel);
         boolean success = articleShareService.shareArticle(currentUser.getId(), articleId, shareChannel);
@@ -50,7 +50,7 @@ public class ArticleShareController {
      * @return 取消转发结果
      */
     @RequireAuth
-    @DeleteMapping
+    @PostMapping("/article/cancel/{articleId}")
     public Result<?> unshareArticle(@PathVariable Long articleId, @CurrentUser User currentUser) {
         log.info("用户取消转发文章: userId: {}, articleId: {}", currentUser.getId(), articleId);
         boolean success = articleShareService.unshareArticle(currentUser.getId(), articleId);
@@ -69,7 +69,7 @@ public class ArticleShareController {
      * @return 转发状态
      */
     @RequireAuth
-    @GetMapping("/status")
+    @GetMapping("/article/{articleId}/status")
     public Result<Boolean> checkShareStatus(@PathVariable Long articleId, @CurrentUser User currentUser) {
         log.info("检查用户转发状态: userId: {}, articleId: {}", currentUser.getId(), articleId);
         boolean isShared = articleShareService.isShared(currentUser.getId(), articleId);
@@ -82,7 +82,7 @@ public class ArticleShareController {
      * @param articleId 文章ID
      * @return 转发数量
      */
-    @GetMapping("/count")
+    @GetMapping("/article/{articleId}/count")
     public Result<Long> getShareCount(@PathVariable Long articleId) {
         log.info("获取文章转发数量: articleId: {}", articleId);
         long shareCount = articleShareService.getShareCount(articleId);

@@ -10,13 +10,8 @@ import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.service.MinioService;
 import com.dawnbook.xxd.service.UserService;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -29,7 +24,6 @@ import java.util.UUID;
  * 前台文件控制器
  * 处理文件上传、获取URL等请求
  */
-@Tag(name = "文件管理", description = "提供文件上传、获取URL等功能")
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -37,25 +31,14 @@ import java.util.UUID;
 public class FileController {
 
     private final MinioService minioService;
-    private final UserService userService;
-    private final MinioProperties minioProperties;
-
     /**
      * 上传用户头像
      * @param file 头像文件
      * @param currentUser 当前登录用户
      * @return 上传结果
      */
-    @Operation(summary = "上传用户头像", description = "上传用户头像并更新用户信息")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "头像上传成功",
-                    content = @Content(schema = @Schema(implementation = Result.class))),
-            @ApiResponse(responseCode = "400", description = "请求参数错误"),
-            @ApiResponse(responseCode = "401", description = "用户未登录"),
-            @ApiResponse(responseCode = "500", description = "服务器内部错误")
-    })
-    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @RequireAuth
+    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<User> uploadAvatar(
             @Parameter(description = "头像文件", required = true, content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE))
             @RequestPart("file") MultipartFile file,
@@ -77,6 +60,9 @@ public class FileController {
             return Result.error(ResponseCode.INTERNAL_SERVER_ERROR, e.getMessage());
         }
     }
+    private final UserService userService;
+
+    private final MinioProperties minioProperties;
 
     /**
      * 上传通用文件
@@ -84,16 +70,8 @@ public class FileController {
      * @param currentUser 当前登录用户
      * @return 上传结果
      */
-    @Operation(summary = "上传通用文件", description = "上传任意类型文件到Minio")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "文件上传成功",
-                    content = @Content(schema = @Schema(implementation = Result.class))),
-            @ApiResponse(responseCode = "400", description = "请求参数错误"),
-            @ApiResponse(responseCode = "401", description = "用户未登录"),
-            @ApiResponse(responseCode = "500", description = "服务器内部错误")
-    })
-    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @RequireAuth
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<String> uploadFile(
             @Parameter(description = "要上传的文件", required = true, content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE))
             @RequestPart("file") MultipartFile file,
@@ -133,8 +111,8 @@ public class FileController {
      * @param currentUser 当前登录用户
      * @return 预签名URL
      */
-    @GetMapping("/preSigned-url")
     @RequireAuth
+    @GetMapping("/preSigned-url")
     public Result<String> getPreSignedUrl(
             @RequestParam String objectName,
             @RequestParam(required = false) Long expiry,
@@ -162,14 +140,6 @@ public class FileController {
      * @param currentUser 当前登录用户
      * @return 删除结果
      */
-    @Operation(summary = "删除文件", description = "删除Minio中的文件")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "文件删除成功",
-                    content = @Content(schema = @Schema(implementation = Result.class))),
-            @ApiResponse(responseCode = "401", description = "用户未登录"),
-            @ApiResponse(responseCode = "403", description = "没有权限删除该文件"),
-            @ApiResponse(responseCode = "500", description = "服务器内部错误")
-    })
     @DeleteMapping("/{objectName}")
     @RequireAuth
     public Result<?> deleteFile(

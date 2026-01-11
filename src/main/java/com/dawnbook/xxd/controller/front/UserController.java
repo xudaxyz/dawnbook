@@ -7,7 +7,6 @@ import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.common.Result;
 import com.dawnbook.xxd.constant.UserRoleConstant;
 import com.dawnbook.xxd.dto.PasswordUpdateDTO;
-import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.service.UserFollowService;
@@ -390,14 +389,5 @@ public class UserController {
 
         return Result.success(pageResponse);
     }
-
-    /**
-     * 获取当前用户收藏的文章列表
-     *
-     * @param page        页码, 默认1
-     * @param pageSize    每页数量, 默认10
-     * @param currentUser 当前登录用户
-     * @return 文章列表
-     */
 
 }
