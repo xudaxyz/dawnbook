@@ -70,6 +70,7 @@ public enum ResponseCode {
     ARTICLE_NOT_FOUND("文章不存在"),
     ARTICLE_CREATE_FAILED("文章创建失败"),
     ARTICLE_UPDATE_FAILED("文章更新失败"),
+    ARTICLE_DELETE_SUCCESS("文章删除成功, 已移至回收站"),
     ARTICLE_DELETE_FAILED("文章删除失败"),
     ARTICLE_ID_EMPTY("文章ID不能为空"),
     RELATED_ARTICLE_NOT_FOUND("相关文章不存在"),
@@ -167,11 +168,6 @@ public enum ResponseCode {
     // 举报相关错误
     REPORT_SUCCESS("举报提交成功, 我们会尽快处理"),
     REPORT_FAILED("举报失败, 请稍后再试"),
-
-
-
-
-
 
 
     ;

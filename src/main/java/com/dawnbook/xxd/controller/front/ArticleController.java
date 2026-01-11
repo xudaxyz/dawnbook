@@ -145,7 +145,7 @@ public class ArticleController {
      */
     @RequireAuth
     @DeleteMapping("/{articleId}")
-    public Result<Boolean> deleteArticle(@PathVariable Long articleId, @CurrentUser User currentUser) {
+    public Result<?> deleteArticle(@PathVariable Long articleId, @CurrentUser User currentUser) {
         log.info("删除文章, 文章ID:{}, 用户ID:{}", articleId, currentUser.getId());
         Article existingArticle = articleService.getArticleById(articleId);
         if (existingArticle == null) {
@@ -158,7 +158,11 @@ public class ArticleController {
         }
 
         boolean result = articleService.deleteArticle(articleId);
-        return Result.success(result);
+        if (result) {
+            return Result.success(ResponseCode.ARTICLE_DELETE_SUCCESS);
+        } else {
+            return Result.error(ResponseCode.ARTICLE_DELETE_FAILED);
+        }
     }
 
     /**

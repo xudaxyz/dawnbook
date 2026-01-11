@@ -174,7 +174,7 @@
         </if>
         <!-- 状态筛选 -->
         <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
-            AND status = #{query.status}
+            AND status <![CDATA[]]>= #{query.status}
         </if>
         <!-- 搜索关键词 -->
         <if test="query.keyword != null and query.keyword != ''">
@@ -248,7 +248,7 @@
         </if>
         <!-- 状态筛选 -->
         <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
-            AND a.status = #{query.status}
+            AND a.status <![CDATA[]]>= #{query.status}
         </if>
         <!-- 搜索关键词 -->
         <if test="query.keyword != null and query.keyword != ''">
