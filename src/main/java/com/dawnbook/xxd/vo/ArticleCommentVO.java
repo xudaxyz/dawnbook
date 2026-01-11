@@ -16,7 +16,7 @@ public class ArticleCommentVO {
     /**
      * 评论ID
      */
-    private Long commentId;
+    private Long id;
     /**
      * 父评论ID(用于回复功能, 顶级评论为0)
      */
@@ -32,15 +32,15 @@ public class ArticleCommentVO {
     /**
      * 评论状态
      */
-    private Integer commentStatus;
+    private Integer status;
     /**
      * 创建时间
      */
-    private LocalDateTime commentCreateTime;
+    private LocalDateTime createTime;
     /**
      * 更新时间
      */
-    private LocalDateTime commentUpdateTime;
+    private LocalDateTime updateTime;
     /**
      * 文章ID
      */

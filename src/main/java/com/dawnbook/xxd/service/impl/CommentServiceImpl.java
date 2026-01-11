@@ -3,15 +3,12 @@ package com.dawnbook.xxd.service.impl;
 import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.constant.CommentStatus;
 import com.dawnbook.xxd.constant.DawnConstant;
-import com.dawnbook.xxd.converter.CommentVOConverter;
 import com.dawnbook.xxd.dto.admin.CommentQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.Comment;
-import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleMapper;
 import com.dawnbook.xxd.mapper.CommentMapper;
-import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.CommentService;
 import com.dawnbook.xxd.service.FileUrlService;
 import com.dawnbook.xxd.util.RedisUtil;
@@ -26,7 +23,6 @@ import tools.jackson.core.type.TypeReference;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 
 /**
@@ -38,8 +34,8 @@ import java.util.stream.Collectors;
 public class CommentServiceImpl implements CommentService {
 
     // 缓存键常量
-    private static final String COMMENT_ARTICLE_PREFIX = "comment:article:";
-    private static final String COMMENT_LIKE_PREFIX = "comment:like:";
+    private static final String COMMENT_ARTICLE = "comment:article:";
+    private static final String COMMENT_LIKE = "comment:like:";
     private static final long COMMENT_CACHE_TTL = 300; // 评论列表缓存5分钟
     private static final long COMMENT_LIKE_TTL = 86400; // 点赞记录缓存24小时
 
@@ -47,8 +43,6 @@ public class CommentServiceImpl implements CommentService {
     private final RedisUtil redisUtil;
     private final FileUrlService fileUrlService;
     private final ArticleMapper articleMapper;
-    private final UserMapper userMapper;
-    private final CommentVOConverter commentVOConverter;
 
 
     @Override
@@ -63,7 +57,7 @@ public class CommentServiceImpl implements CommentService {
         }
 
         // 构建缓存键
-        String cacheKey = COMMENT_ARTICLE_PREFIX + articleId;
+        String cacheKey = COMMENT_ARTICLE + articleId;
 
         // 尝试从Redis获取缓存
         List<ArticleCommentVO> articleCommentVOList = redisUtil.get(cacheKey, new TypeReference<>() {
@@ -72,20 +66,11 @@ public class CommentServiceImpl implements CommentService {
             return articleCommentVOList;
         }
 
-        // 从数据库获取评论列表
-        List<Comment> commentList = commentMapper.selectByArticleId(articleId);
-        if (commentList == null || commentList.isEmpty()) {
+        // 从数据库获取评论列表和用户数据
+        articleCommentVOList = commentMapper.selectByArticleIdWithUser(articleId);
+        if (articleCommentVOList == null || articleCommentVOList.isEmpty()) {
             return null;
         }
-        // 使用MapStruct转换为ArticleCommentVO列表
-        articleCommentVOList = commentVOConverter.toArticleCommentVOList(commentList);
-
-        Map<Long, User> userMap = extractUserMap(commentList);
-
-        articleCommentVOList = articleCommentVOList.stream().peek(commentVO -> {
-            User user = userMap.get(commentVO.getUserId());
-            commentVOConverter.updateUserInfo(commentVO, user);
-        }).toList();
 
         // 将扁平评论列表转换为树形结构
         articleCommentVOList = buildCommentTree(articleCommentVOList);
@@ -118,7 +103,7 @@ public class CommentServiceImpl implements CommentService {
         // 第一步: 将所有评论放入Map, 并初始化回复列表
         for (ArticleCommentVO comment : comments) {
             comment.setReplies(new ArrayList<>());
-            commentMap.put(comment.getCommentId(), comment);
+            commentMap.put(comment.getId(), comment);
         }
 
         // 第二步: 构建评论树
@@ -175,7 +160,7 @@ public class CommentServiceImpl implements CommentService {
             // 增加文章评论数
             articleMapper.updateCommentCount(comment.getArticleId(), 1);
             // 删除文章评论列表缓存, 确保数据一致性
-            String cacheKey = COMMENT_ARTICLE_PREFIX + comment.getArticleId();
+            String cacheKey = COMMENT_ARTICLE + comment.getArticleId();
             redisUtil.delete(cacheKey);
         }
 
@@ -192,7 +177,7 @@ public class CommentServiceImpl implements CommentService {
 
         if (result && oldComment != null) {
             // 删除文章评论列表缓存, 确保数据一致性
-            String cacheKey = COMMENT_ARTICLE_PREFIX + oldComment.getArticleId();
+            String cacheKey = COMMENT_ARTICLE + oldComment.getArticleId();
             redisUtil.delete(cacheKey);
         }
 
@@ -215,7 +200,7 @@ public class CommentServiceImpl implements CommentService {
         // 减少文章评论数
         articleMapper.updateCommentCount(comment.getArticleId(), -1);
         // 删除文章评论列表缓存, 确保数据一致性
-        String cacheKey = COMMENT_ARTICLE_PREFIX + comment.getArticleId();
+        String cacheKey = COMMENT_ARTICLE + comment.getArticleId();
         redisUtil.delete(cacheKey);
 
         return true;
@@ -264,7 +249,7 @@ public class CommentServiceImpl implements CommentService {
             throw new BusinessException(ResponseCode.COMMENT_NOT_FOUND);
         }
         // 构建点赞记录的Redis键
-        String likeKey = COMMENT_LIKE_PREFIX + id;
+        String likeKey = COMMENT_LIKE + id;
 
         // 检查用户是否已经点赞
         boolean hasLiked = redisUtil.sIsMember(likeKey, userId);
@@ -295,7 +280,7 @@ public class CommentServiceImpl implements CommentService {
         Comment comment = commentMapper.selectById(id);
         if (comment != null) {
             // 删除文章评论列表缓存, 确保数据一致性
-            String cacheKey = COMMENT_ARTICLE_PREFIX + comment.getArticleId();
+            String cacheKey = COMMENT_ARTICLE + comment.getArticleId();
             redisUtil.delete(cacheKey);
         }
 
@@ -328,7 +313,7 @@ public class CommentServiceImpl implements CommentService {
             // 清除相关缓存
             Comment updatedComment = commentMapper.selectById(id);
             if (updatedComment != null) {
-                String cacheKey = COMMENT_ARTICLE_PREFIX + updatedComment.getArticleId();
+                String cacheKey = COMMENT_ARTICLE + updatedComment.getArticleId();
                 redisUtil.delete(cacheKey);
             }
         }
@@ -337,13 +322,6 @@ public class CommentServiceImpl implements CommentService {
     }
 
 
-    private Map<Long, User> extractUserMap(List<Comment> commentList) {
-        if (commentList == null || commentList.isEmpty()) {
-            return null;
-        }
-        List<Long> userIdList = commentList.stream().map(Comment::getUserId).distinct().toList();
-        List<User> userList = userMapper.selectByIds(userIdList);
-        return userList.stream().collect(Collectors.toMap(User::getId, user -> user));
-    }
+
 
 }

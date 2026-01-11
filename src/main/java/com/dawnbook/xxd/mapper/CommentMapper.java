@@ -2,6 +2,7 @@ package com.dawnbook.xxd.mapper;
 
 import com.dawnbook.xxd.dto.admin.CommentQueryDTO;
 import com.dawnbook.xxd.entity.model.Comment;
+import com.dawnbook.xxd.vo.ArticleCommentVO;
 import com.dawnbook.xxd.vo.CommentUserVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -28,6 +29,14 @@ public interface CommentMapper {
      * @return 评论查询结果列表
      */
     List<Comment> selectByArticleId(Long articleId);
+
+    /**
+     * 根据文章ID查询评论列表，包含用户信息
+     *
+     * @param articleId 文章ID
+     * @return 评论VO列表
+     */
+    List<ArticleCommentVO> selectByArticleIdWithUser(Long articleId);
 
     /**
      * 根据用户ID查询评论列表

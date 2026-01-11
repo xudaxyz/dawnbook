@@ -43,6 +43,45 @@
         ORDER BY create_time ASC
     </select>
 
+    <resultMap id="articleCommentVOMap" type="com.dawnbook.xxd.vo.ArticleCommentVO">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="content" property="content"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="article_id" property="articleId"/>
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="nickname" property="nickname"/>
+        <result column="gender" property="gender"/>
+        <result column="status" property="userStatus"/>
+        <result column="avatar" property="avatar"/>
+    </resultMap>
+
+    <select id="selectByArticleIdWithUser" resultMap="articleCommentVOMap">
+        SELECT
+        c.id,
+        c.parent_id,
+        c.content,
+        c.like_count,
+        c.article_id,
+        c.user_id,
+        c.status,
+        c.create_time,
+        c.update_time,
+        u.username,
+        u.nickname,
+        u.gender,
+        u.status AS user_status,
+        u.avatar
+        FROM comment c
+        LEFT JOIN user u ON c.user_id = u.id
+        WHERE c.article_id = #{articleId} AND c.deleted = 1
+        ORDER BY c.create_time ASC
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO comment (article_id, user_id, parent_id, content, like_count, floor, status, deleted, create_time,
                              update_time)
