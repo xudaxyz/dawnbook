@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -46,10 +47,10 @@ public class ArticleServiceImpl implements ArticleService {
     private final RedisUtil redisUtil;
 
     // 缓存键前缀
-    private static final String ARTICLE_CACHE_PREFIX = "article:";
-    private static final String ARTICLE_LIST_CACHE_PREFIX = "article:list:";
-    private static final String USER_ARTICLE_LIST_CACHE_PREFIX = "article:list:user:";
-    private static final String USER_ARTICLE_STATS_CACHE_PREFIX = "article:stats:user:";
+    private static final String ARTICLE_CACHE = "article:";
+    private static final String ARTICLES_CACHE = "articles:";
+    private static final String USER_ARTICLES_CACHE = "user:articles:";
+    private static final String USER_ARTICLE_STATS_CACHE = "user:article:stats:";
 
     /**
      * 根据文章ID获取文章全部内容
@@ -63,7 +64,7 @@ public class ArticleServiceImpl implements ArticleService {
             return null;
         }
 
-        String cacheKey = ARTICLE_CACHE_PREFIX + id;
+        String cacheKey = ARTICLE_CACHE + id;
 
         // 先从缓存中获取
         Article article = redisUtil.get(cacheKey, Article.class);
@@ -96,8 +97,11 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
         }
 
+        // 处理状态查询逻辑
+        handleStatusQuery(queryDTO);
+
         // 构建缓存键
-        String cacheKey = buildArticleListKey(queryDTO);
+        String cacheKey = buildArticleCacheKey(queryDTO);
 
         // 尝试从缓存获取
         PageResult<ArticleUserVO> cachedResult = redisUtil.get(cacheKey, new TypeReference<>() {
@@ -132,6 +136,21 @@ public class ArticleServiceImpl implements ArticleService {
         return result;
     }
 
+    /**
+     * 处理状态查询逻辑
+     *
+     * @param queryDTO 查询条件
+     */
+    private void handleStatusQuery(ArticleQueryDTO queryDTO) {
+        // 如果 statusList 为空, 默认查询待审核和已发布状态
+        if (queryDTO.getStatusList() == null) {
+            List<Integer> defaultStatus = new ArrayList<>();
+            defaultStatus.add(ArticleStatus.PENDING);
+            defaultStatus.add(ArticleStatus.PUBLISHED);
+            queryDTO.setStatusList(defaultStatus);
+        }
+    }
+
 
     /**
      * 获取文章详情内容,包括文章详情, 文章作者信息, 文章标签信息, 文章分类信息
@@ -145,7 +164,7 @@ public class ArticleServiceImpl implements ArticleService {
             return null;
         }
 
-        String cacheKey = ARTICLE_CACHE_PREFIX + articleId;
+        String cacheKey = ARTICLE_CACHE + articleId;
 
         // 先从缓存中获取
         ArticleDetailVO articleDetailVO = redisUtil.get(cacheKey, ArticleDetailVO.class);
@@ -195,7 +214,7 @@ public class ArticleServiceImpl implements ArticleService {
         queryDTO.setUserId(userId);
 
         // 构建缓存键
-        String cacheKey = USER_ARTICLE_LIST_CACHE_PREFIX + userId + ":" + buildArticleListKey(queryDTO);
+        String cacheKey = USER_ARTICLES_CACHE + userId + ":status" + queryDTO.getStatusList();
 
         // 尝试从缓存获取
         PageResult<Article> cachedResult = redisUtil.get(cacheKey, new TypeReference<>() {
@@ -213,7 +232,6 @@ public class ArticleServiceImpl implements ArticleService {
         // 查询文章总数
         int total = articleMapper.countByQuery(queryDTO);
 
-
         // 构建分页结果
         PageResult<Article> result = PageResult.build(
                 articles,
@@ -221,9 +239,10 @@ public class ArticleServiceImpl implements ArticleService {
                 queryDTO.getPageNum(),
                 queryDTO.getPageSize()
         );
-
-        // 设置缓存
-        redisUtil.set(cacheKey, result, 5, TimeUnit.MINUTES);
+        if (articles != null && !articles.isEmpty()) {
+            // 设置缓存
+            redisUtil.set(cacheKey, result, 5, TimeUnit.MINUTES);
+        }
 
         return result;
     }
@@ -242,7 +261,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         // 构建缓存键
-        String cacheKey = USER_ARTICLE_STATS_CACHE_PREFIX + userId + ":" + (days != null ? days : "all");
+        String cacheKey = USER_ARTICLE_STATS_CACHE + userId + ":" + (days != null ? days : "all");
 
         // 尝试从缓存获取
         ArticleStatResultVO cachedStats = redisUtil.get(cacheKey, ArticleStatResultVO.class);
@@ -279,7 +298,12 @@ public class ArticleServiceImpl implements ArticleService {
         }
         Article article = copyToArticle(articleTagDTO);
 
-        article.setStatus(articleTagDTO.getArticleStatus());
+        // 设置文章状态, 默认为待审核
+        if (articleTagDTO.getArticleStatus() == null) {
+            article.setStatus(ArticleStatus.PENDING);
+        } else {
+            article.setStatus(articleTagDTO.getArticleStatus());
+        }
 
         // 设置默认值
         article.setViewCount(0L);
@@ -313,7 +337,8 @@ public class ArticleServiceImpl implements ArticleService {
         // 更新用户的文章数量
         userService.updateUserArticleCount(article.getUserId(), 1);
 
-        // 清除相关缓存: 文章列表、用户文章等
+        // 清除相关缓存: 文章列表、用户文章等(新发布的文章没有缓存)
+        clearArticleCache(null, article.getUserId());
         clearUserStatsCache(article.getUserId());
 
         return article.getId();
@@ -368,7 +393,6 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 清除相关缓存: 文章详情、文章列表、用户文章等
         clearArticleCache(article.getId(), existingArticle.getUserId());
-
         return true;
     }
 
@@ -498,7 +522,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 增加文章浏览量
         articleMapper.updateViewCount(articleId);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE + articleId);
     }
 
     /**
@@ -512,7 +536,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 更新文章点赞数
         articleMapper.updateLikeCount(articleId, increment);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE + articleId);
     }
 
     /**
@@ -526,7 +550,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 更新文章评论数
         articleMapper.updateCommentCount(articleId, increment);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE + articleId);
     }
 
     /**
@@ -540,7 +564,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 更新文章分享数
         articleMapper.updateShareCount(articleId, increment);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE + articleId);
     }
 
     @Override
@@ -548,7 +572,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 更新文章收藏数
         articleMapper.updateCollectCount(articleId, increment);
         // 只清除该文章的缓存, 不影响其他缓存
-        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
+        redisUtil.delete(ARTICLE_CACHE + articleId);
     }
 
     @Override
@@ -644,33 +668,26 @@ public class ArticleServiceImpl implements ArticleService {
     /**
      * 构建文章列表缓存键
      */
-    private String buildArticleListKey(ArticleQueryDTO queryDTO) {
+    private String buildArticleCacheKey(ArticleQueryDTO queryDTO) {
         StringBuilder cacheKey = new StringBuilder();
-        cacheKey.append("article:list:");
+        // 使用统一的前缀, 与常量定义保持一致
+        cacheKey.append(ARTICLES_CACHE);
+
+        // 文章类型
         if (queryDTO.getArticleType() != null) {
-            cacheKey.append("type:").append(queryDTO.getArticleType()).append(":");
+            cacheKey.append(queryDTO.getArticleType()).append(":");
+        } else {
+            cacheKey.append("all:");
         }
-        if (queryDTO.getCategoryId() != null) {
-            if (queryDTO.getCategoryId() == 0) {
-                cacheKey.append("category:all:");
-            } else {
-                cacheKey.append("category:").append(queryDTO.getCategoryId()).append(":");
-            }
+
+        if (!queryDTO.getStatusList().isEmpty()) {
+            cacheKey.append("status:").append(queryDTO.getStatusList().toString()).append(":");
         }
-        if (queryDTO.getTagId() != null) {
-            cacheKey.append("tag:").append(queryDTO.getTagId()).append(":");
-        }
-        if (queryDTO.getKeyword() != null) {
-            cacheKey.append("keyword:").append(queryDTO.getKeyword()).append(":");
-        }
-        if (queryDTO.getStatus() != null) {
-            cacheKey.append("status:").append(queryDTO.getStatus()).append(":");
-        }
-        if (queryDTO.getTop() != null) {
-            cacheKey.append("top:").append(queryDTO.getTop()).append(":");
-        }
-        cacheKey.append("page:").append(queryDTO.getPageNum()).append(":");
-        cacheKey.append("size:").append(queryDTO.getPageSize());
+
+        // 分页信息
+        cacheKey.append("page:").append(queryDTO.getPageNum() != null ? queryDTO.getPageNum() : 1).append(":");
+        cacheKey.append("size:").append(queryDTO.getPageSize() != null ? queryDTO.getPageSize() : 10);
+
         return cacheKey.toString();
     }
 
@@ -683,9 +700,11 @@ public class ArticleServiceImpl implements ArticleService {
      */
     private void clearArticleCache(Long articleId, Long userId) {
         // 清除单个文章缓存
-        redisUtil.delete(ARTICLE_CACHE_PREFIX + articleId);
+        if (articleId != null) {
+            redisUtil.delete(ARTICLE_CACHE + articleId);
+        }
         // 清除文章列表相关缓存
-        clearArticleListCache();
+        clearArticlesCache();
         // 清除用户相关文章缓存
         if (userId != null) {
             clearUserArticleCache(userId);
@@ -693,14 +712,13 @@ public class ArticleServiceImpl implements ArticleService {
         }
     }
 
-
     /**
      * 清除用户相关文章缓存
      *
      * @param userId 用户ID
      */
     private void clearUserArticleCache(Long userId) {
-        redisUtil.deletePattern(USER_ARTICLE_LIST_CACHE_PREFIX + userId + ":*");
+        redisUtil.deletePattern(USER_ARTICLES_CACHE + userId + ":*");
     }
 
     /**
@@ -709,15 +727,15 @@ public class ArticleServiceImpl implements ArticleService {
      * @param userId 用户ID
      */
     private void clearUserStatsCache(Long userId) {
-        redisUtil.deletePattern(USER_ARTICLE_STATS_CACHE_PREFIX + userId + ":*");
+        redisUtil.deletePattern(USER_ARTICLE_STATS_CACHE + userId + ":*");
     }
 
 
     /**
      * 清除文章列表相关缓存
      */
-    private void clearArticleListCache() {
-        redisUtil.deletePattern(ARTICLE_LIST_CACHE_PREFIX + "*");
+    private void clearArticlesCache() {
+        redisUtil.deletePattern(ARTICLES_CACHE + "*");
     }
 
     private Article copyToArticle(ArticleTagDTO articleTagDTO) {

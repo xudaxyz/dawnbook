@@ -133,8 +133,11 @@
             AND a.user_id = #{query.userId}
         </if>
         <!-- 状态筛选 -->
-        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
-            AND a.status = #{query.status}
+        <if test="query.statusList != null and query.statusList.size() > 0 and (query.isRecycled == null or query.isRecycled == false)">
+            AND a.status IN
+            <foreach collection="query.statusList" item="status" index="index" open="(" close=")" separator=",">
+                #{status}
+            </foreach>
         </if>
         <!-- 搜索关键词 -->
         <if test="query.keyword != null and query.keyword != ''">
@@ -173,8 +176,11 @@
             AND user_id = #{query.userId}
         </if>
         <!-- 状态筛选 -->
-        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
-            AND status <![CDATA[]]>= #{query.status}
+        <if test="query.statusList != null and query.statusList.size() > 0 and (query.isRecycled == null or query.isRecycled == false)">
+            AND status IN
+            <foreach collection="query.statusList" item="status" index="index" open="(" close=")" separator=",">
+                #{status}
+            </foreach>
         </if>
         <!-- 搜索关键词 -->
         <if test="query.keyword != null and query.keyword != ''">
@@ -247,8 +253,11 @@
             AND a.user_id = #{query.userId}
         </if>
         <!-- 状态筛选 -->
-        <if test="query.status != null and (query.isRecycled == null or query.isRecycled == false)">
-            AND a.status <![CDATA[]]>= #{query.status}
+        <if test="query.statusList != null and query.statusList.size() > 0 and (query.isRecycled == null or query.isRecycled == false)">
+            AND a.status IN
+            <foreach collection="query.statusList" item="status" index="index" open="(" close=")" separator=",">
+                #{status}
+            </foreach>
         </if>
         <!-- 搜索关键词 -->
         <if test="query.keyword != null and query.keyword != ''">

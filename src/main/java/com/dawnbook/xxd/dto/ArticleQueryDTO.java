@@ -4,6 +4,8 @@ import com.dawnbook.xxd.common.PageRequest;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.util.List;
+
 /**
  * 文章查询请求DTO
  */
@@ -24,22 +26,17 @@ public class ArticleQueryDTO extends PageRequest {
      * 分类ID
      */
     private Long categoryId;
-    
+
     /**
      * 标签ID
      */
     private Long tagId;
-    
+
     /**
      * 用户ID
      */
     private Long userId;
-    
-    /**
-     * 文章状态
-     */
-    private Integer status;
-    
+
     /**
      * 是否置顶
      */
@@ -54,4 +51,9 @@ public class ArticleQueryDTO extends PageRequest {
      * 是否查询回收站
      */
     private Boolean isRecycled;
+
+    /**
+     * 文章状态列表（支持多状态查询）
+     */
+    private List<Integer> statusList;
 }
