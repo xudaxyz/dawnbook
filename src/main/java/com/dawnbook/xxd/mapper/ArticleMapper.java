@@ -1,6 +1,7 @@
 package com.dawnbook.xxd.mapper;
 
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.dto.admin.AdminArticleQueryDTO;
 import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.vo.ArticleDetailVO;
@@ -27,12 +28,13 @@ public interface ArticleMapper {
     ArticleDetailVO selectArticleDetailById(@Param("articleId") Long articleId);
 
     int countByQuery(@Param("query") ArticleQueryDTO queryDTO);
+    int countByAdminQuery(@Param("query") AdminArticleQueryDTO queryDTO);
 
     int insert(Article article);
 
     int update(Article article);
 
-    int setArticleTop(Long id, int isTop);
+    int setArticleTop(Long id, int top);
 
     void updateViewCount(Long id);
 
@@ -57,8 +59,7 @@ public interface ArticleMapper {
      * @param limit 限制数量
      * @return 文章管理VO列表
      */
-    List<ArticleManageVO> selectArticleManageList(@Param("query") ArticleQueryDTO queryDTO, @Param("offset") int offset, @Param("limit") int limit);
-
+    List<ArticleManageVO> selectArticleManageList(@Param("query") AdminArticleQueryDTO queryDTO, @Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 根据查询条件获取待审核文章VO列表

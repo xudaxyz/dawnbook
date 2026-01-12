@@ -48,7 +48,7 @@ public class ArticleManageVO {
     /**
      * 收藏数
      */
-    private Integer articleCollectCount;
+    private Integer collectCount;
     /**
      * 转发数
      */
@@ -60,7 +60,7 @@ public class ArticleManageVO {
     /**
      * 文章状态
      */
-    private Integer articleStatus;
+    private Integer status;
     /**
      * 文章发布时间
      */

@@ -69,7 +69,7 @@ public class ArticleDetailVO {
     /**
      * 文章状态
      */
-    private Integer articleStatus;
+    private Integer status;
 
     /**
      * 是否置顶

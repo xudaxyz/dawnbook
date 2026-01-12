@@ -8,7 +8,7 @@ import com.dawnbook.xxd.common.Result;
 import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.constant.ArticleStatus;
 import com.dawnbook.xxd.constant.UserRoleConstant;
-import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.dto.admin.AdminArticleQueryDTO;
 import com.dawnbook.xxd.dto.admin.AuditArticleDTO;
 import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
@@ -38,9 +38,9 @@ public class AdminArticleController {
      */
     @GetMapping("/all")
     @RequireAdmin
-    public Result<PageResult<ArticleManageVO>> getAllArticles(@ModelAttribute ArticleQueryDTO articleQueryDTO) {
+    public Result<PageResult<ArticleManageVO>> getAllArticles(@ModelAttribute AdminArticleQueryDTO adminArticleQueryDTO) {
         log.info("后台获取所有文章");
-        PageResult<ArticleManageVO> result = articleService.getArticleManageList(articleQueryDTO);
+        PageResult<ArticleManageVO> result = articleService.getArticleManageList(adminArticleQueryDTO);
         return Result.success(result);
     }
 
@@ -68,7 +68,7 @@ public class AdminArticleController {
     /**
      * 设置文章置顶状态(需要登录且是作者或管理员)
      */
-    @PutMapping("/{articleId}/top")
+    @PostMapping("/{articleId}/top")
     @RequireAuth
     public Result<?> setArticleTop(@PathVariable Long articleId,
                                    @RequestParam Boolean top,

@@ -3,6 +3,7 @@ package com.dawnbook.xxd.service;
 import com.dawnbook.xxd.common.PageResult;
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
 import com.dawnbook.xxd.dto.ArticleTagDTO;
+import com.dawnbook.xxd.dto.admin.AdminArticleQueryDTO;
 import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.vo.*;
@@ -142,7 +143,7 @@ public interface ArticleService {
      */
     void updateCollectCount(Long articleId, int increment);
 
-    PageResult<ArticleManageVO> getArticleManageList(ArticleQueryDTO articleQueryDTO);
+    PageResult<ArticleManageVO> getArticleManageList(AdminArticleQueryDTO adminArticleQueryDTO);
 
     PageResult<PendingArticleVO> getPendingArticles(AuditArticleQueryDTO auditArticleQueryDTO);
 

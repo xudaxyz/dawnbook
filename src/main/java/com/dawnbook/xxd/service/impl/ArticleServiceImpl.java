@@ -6,6 +6,7 @@ import com.dawnbook.xxd.constant.ArticleStatus;
 import com.dawnbook.xxd.constant.DawnConstant;
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
 import com.dawnbook.xxd.dto.ArticleTagDTO;
+import com.dawnbook.xxd.dto.admin.AdminArticleQueryDTO;
 import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.Tag;
@@ -576,15 +577,24 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public PageResult<ArticleManageVO> getArticleManageList(ArticleQueryDTO articleQueryDTO) {
+    public PageResult<ArticleManageVO> getArticleManageList(AdminArticleQueryDTO adminArticleQueryDTO) {
         // 计算偏移量
-        int offset = (articleQueryDTO.getPageNum() - 1) * articleQueryDTO.getPageSize();
+        int offset = (adminArticleQueryDTO.getPageNum() - 1) * adminArticleQueryDTO.getPageSize();
+        // 获取查询条件中的文章状态
+        List<Integer> statusList = adminArticleQueryDTO.getStatusList();
+        if (statusList == null || statusList.isEmpty()) {
+            List<Integer> status = new ArrayList<>();
+            status.add(ArticleStatus.PENDING);
+            status.add(ArticleStatus.PUBLISHED);
+            status.add(ArticleStatus.OFFLINE);
+            adminArticleQueryDTO.setStatusList(status);
+        }
         // 查询文章管理VO列表
-        List<ArticleManageVO> articleManageVOS = articleMapper.selectArticleManageList(articleQueryDTO, offset, articleQueryDTO.getPageSize());
+        List<ArticleManageVO> articleManageVOS = articleMapper.selectArticleManageList(adminArticleQueryDTO, offset, adminArticleQueryDTO.getPageSize());
         // 查询总数
-        int total = articleMapper.countByQuery(articleQueryDTO);
+        int total = articleMapper.countByAdminQuery(adminArticleQueryDTO);
         // 构建并返回分页结果
-        return PageResult.build(articleManageVOS, (long) total, articleQueryDTO.getPageNum(), articleQueryDTO.getPageSize());
+        return PageResult.build(articleManageVOS, (long) total, adminArticleQueryDTO.getPageNum(), adminArticleQueryDTO.getPageSize());
     }
 
     @Override

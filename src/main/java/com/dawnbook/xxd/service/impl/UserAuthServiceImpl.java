@@ -15,7 +15,6 @@ import com.dawnbook.xxd.security.UserDetailsImpl;
 import com.dawnbook.xxd.service.UserAuthService;
 import com.dawnbook.xxd.service.UserService;
 import com.dawnbook.xxd.util.IPUtil;
-import com.dawnbook.xxd.util.NicknameUtil;
 import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -87,6 +86,7 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 创建User对象
         User newUser = new User();
         newUser.setUsername(username);
+        newUser.setNickname(username);
         newUser.setEmail(registerDto.getEmail());
         // 设置默认值
         newUser.setStatus(DawnConstant.ENABLED);
@@ -112,11 +112,6 @@ public class UserAuthServiceImpl implements UserAuthService {
         log.info("encode password: {}", encodePassword);
         newUser.setPassword(encodePassword);
         
-        // 生成随机昵称
-        String randomNickname = NicknameUtil.generateNickname();
-        log.info("Generated random nickname: {}", randomNickname);
-        newUser.setNickname(randomNickname);
-
         // 创建UserAuth对象
         UserAuth newUserAuth = new UserAuth();
         // 设置创建时间和更新时间
