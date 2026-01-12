@@ -8,6 +8,7 @@ import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.security.UserDetailsImpl;
 import com.dawnbook.xxd.util.JwtUtil;
+import com.dawnbook.xxd.vo.LoginResponseVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -18,9 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * 后端用户认证控制器, 处理登录功能
@@ -39,7 +37,7 @@ public class AdminAuthController {
      * 管理员登录接口
      */
     @PostMapping("/login")
-    public Result<Map<String, Object>> adminLogin(@RequestBody LoginDTO loginDto) {
+    public Result<LoginResponseVO> adminLogin(@RequestBody LoginDTO loginDto) {
         String username = loginDto.getUsername();
         String password = loginDto.getPassword();
         log.info("管理员登录, 用户名：{}", username);
@@ -68,15 +66,12 @@ public class AdminAuthController {
         String refreshToken = jwtUtil.generateRefreshToken(authentication);
 
         // 构建响应
-        Map<String, Object> response = new HashMap<>();
-        response.put("accessToken", accessToken);
-        response.put("refreshToken", refreshToken);
-        response.put("user", user);
-
+        LoginResponseVO response = new LoginResponseVO();
+        response.setAccessToken(accessToken);
+        response.setRefreshToken(refreshToken);
+        response.setUser(user);
 
         log.info("管理员登录成功, 用户ID: {}, 用户名: {}, 用户角色: {}", user.getId(), username, user.getRole());
         return Result.success(response);
     }
-
-
 }

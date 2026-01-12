@@ -14,6 +14,7 @@ import com.dawnbook.xxd.service.UserService;
 import com.dawnbook.xxd.util.IPUtil;
 import com.dawnbook.xxd.util.JwtUtil;
 import com.dawnbook.xxd.util.RedisUtil;
+import com.dawnbook.xxd.vo.LoginResponseVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -52,7 +53,7 @@ public class AuthController {
      * 用户登录接口
      */
     @PostMapping("/login")
-    public Result<Map<String, Object>> userLogin(@RequestBody LoginDTO loginDto) {
+    public Result<LoginResponseVO> userLogin(@RequestBody LoginDTO loginDto) {
         log.info("用户登录, 用户名：{}", loginDto.getUsername());
         if (!captchaService.validateCaptcha(loginDto.getCaptchaId(), loginDto.getCaptchaCode())) {
             log.warn("验证码错误, 用户名：{}", loginDto.getUsername());
@@ -94,10 +95,11 @@ public class AuthController {
         }
 
         // 构建响应
-        Map<String, Object> response = new HashMap<>();
-        response.put("accessToken", accessToken);
-        response.put("refreshToken", refreshToken);
-        response.put("user", updatedUser);
+        LoginResponseVO response = new LoginResponseVO();
+        response.setAccessToken(accessToken);
+        response.setRefreshToken(refreshToken);
+        response.setUser(updatedUser);
+
         log.info("用户登录成功, 用户：{}", updatedUser);
         return Result.success(response);
     }

@@ -35,4 +35,9 @@ public class LoginDTO {
     @NotBlank(message = "验证码不能为空")
     @Size(min = 4, max = 6, message = "验证码长度必须在4-6个字符之间")
     private String captchaCode;
+
+    /**
+     * 用户角色
+     */
+    private String role;
 }
