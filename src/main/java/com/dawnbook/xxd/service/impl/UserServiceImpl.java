@@ -312,8 +312,8 @@ public class UserServiceImpl implements UserService {
                 throw new BusinessException(ResponseCode.USER_NOT_FOUND);
             }
 
-            // 删除旧头像(如果存在)
-            if (user.getAvatar() != null && user.getAvatar().startsWith("avatars/")) {
+            // 删除旧头像(如果存在且不是默认头像)
+            if (user.getAvatar() != null && user.getAvatar().startsWith("avatars/") && !DawnConstant.DEFAULT_AVATAR_URL.equals(user.getAvatar())) {
                 try {
                     minioService.deleteFile(user.getAvatar());
                     log.info("删除旧头像成功：{}", user.getAvatar());
