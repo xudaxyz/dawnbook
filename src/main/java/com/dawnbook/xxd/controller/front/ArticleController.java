@@ -20,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 文章Controller(前台)
  */
@@ -59,6 +61,18 @@ public class ArticleController {
             return Result.error(ResponseCode.ARTICLE_NOT_FOUND);
         }
         return Result.success(articleDetail);
+    }
+
+    /**
+     * 获取热门文章列表
+     *
+     * @return 文章列表
+     */
+    @GetMapping("/hot")
+    public Result<List<Article>> getHotArticles() {
+        log.info("获取热门文章列表");
+        List<Article> articles = articleService.getHotArticles();
+        return Result.success(articles);
     }
 
     /**

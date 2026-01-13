@@ -76,4 +76,10 @@ public interface ArticleMapper {
      * @return 总数
      */
     int countPendingArticles(@Param("query") AuditArticleQueryDTO queryDTO);
+
+    /**
+     * 获取热门文章
+     * @return 热门文章列表
+     */
+    List<Article> selectHotArticles();
 }

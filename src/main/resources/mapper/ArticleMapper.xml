@@ -489,4 +489,14 @@
             AND u.nickname LIKE CONCAT('%', #{query.nickname}, '%')
         </if>
     </select>
+
+    <!-- 获取热门文章 -->
+    <select id="selectHotArticles" resultMap="articleMap">
+        SELECT
+        id, title, view_count
+        FROM article
+        WHERE deleted = 1 AND status IN (1, 2)
+        ORDER BY view_count DESC, like_count DESC, comment_count DESC, create_time DESC, collect_count DESC, share_count DESC
+        limit 5
+    </select>
 </mapper>

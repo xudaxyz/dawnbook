@@ -8,6 +8,8 @@ import com.dawnbook.xxd.dto.admin.AuditArticleQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.vo.*;
 
+import java.util.List;
+
 /**
  * 文章Service接口
  */
@@ -163,4 +165,11 @@ public interface ArticleService {
      * @return 审核结果
      */
     boolean auditArticleReject(Long articleId, String reason);
+
+    /**
+     * 获取热门文章列表
+     * @return 热门文章列表
+     */
+    List<Article> getHotArticles();
+
 }

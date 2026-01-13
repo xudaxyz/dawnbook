@@ -640,6 +640,11 @@ public class ArticleServiceImpl implements ArticleService {
         return true;
     }
 
+    @Override
+    public List<Article> getHotArticles() {
+        return articleMapper.selectHotArticles();
+    }
+
     /**
      * 审核文章(拒绝)
      *
