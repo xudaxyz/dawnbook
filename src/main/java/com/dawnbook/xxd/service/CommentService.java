@@ -18,12 +18,15 @@ public interface CommentService {
      */
     Comment getCommentById(Long id);
     
+
     /**
-     * 根据文章ID获取评论列表
+     * 分页获取文章评论
      * @param articleId 文章ID
+     * @param pageNum 页码
+     * @param pageSize 每页大小
      * @return 评论列表
      */
-    List<ArticleCommentVO> getCommentsByArticleId(Long articleId);
+    List<ArticleCommentVO> getCommentsByArticleId(Long articleId, Integer pageNum, Integer pageSize);
     
     /**
      * 根据用户ID获取评论列表

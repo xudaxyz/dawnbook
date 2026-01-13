@@ -71,7 +71,6 @@
         c.status,
         c.create_time,
         c.update_time,
-        u.username,
         u.nickname,
         u.gender,
         u.status AS user_status,
@@ -79,7 +78,8 @@
         FROM comment c
         LEFT JOIN user u ON c.user_id = u.id
         WHERE c.article_id = #{articleId} AND c.deleted = 1
-        ORDER BY c.create_time ASC
+        ORDER BY c.create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">

@@ -8,6 +8,7 @@ import com.dawnbook.xxd.dto.CommentDTO;
 import com.dawnbook.xxd.entity.model.Comment;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.service.CommentService;
+import com.dawnbook.xxd.vo.ArticleCommentVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -39,12 +40,20 @@ public class CommentController {
     }
 
     /**
-     * 根据文章ID获取评论列表(前台)
+     * 分页获取文章评论
+     *
+     * @param articleId 文章ID
+     * @param pageNum   页码
+     * @param pageSize  每页大小
+     * @return 分页评论数据
      */
     @GetMapping("/article/{articleId}")
-    public Result<?> getCommentsByArticleId(@PathVariable Long articleId) {
-        log.info("用户查询文章评论: articleId: {}", articleId);
-        List<?> comments = commentService.getCommentsByArticleId(articleId);
+    public Result<List<ArticleCommentVO>> getArticleCommentsByPage(
+            @PathVariable("articleId") Long articleId,
+            @RequestParam(value = "pageNum", defaultValue = "1") Integer pageNum,
+            @RequestParam(value = "pageSize", defaultValue = "10") Integer pageSize) {
+        log.info("用户分页查询文章评论: articleId: {}, pageNum: {}, pageSize: {}", articleId, pageNum, pageSize);
+        List<ArticleCommentVO> comments = commentService.getCommentsByArticleId(articleId, pageNum, pageSize);
         return Result.success(comments);
     }
 

@@ -51,13 +51,16 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    public List<ArticleCommentVO> getCommentsByArticleId(Long articleId) {
+    public List<ArticleCommentVO> getCommentsByArticleId(Long articleId, Integer pageNum, Integer pageSize) {
         if (articleId == null) {
             return null;
         }
 
-        // 构建缓存键
-        String cacheKey = COMMENT_ARTICLE + articleId;
+        // 计算偏移量
+        int offset = (pageNum - 1) * pageSize;
+
+        // 构建缓存键, 包含分页参数
+        String cacheKey = COMMENT_ARTICLE + articleId + ":page:" + pageNum + ":size:" + pageSize;
 
         // 尝试从Redis获取缓存
         List<ArticleCommentVO> articleCommentVOList = redisUtil.get(cacheKey, new TypeReference<>() {
@@ -67,7 +70,7 @@ public class CommentServiceImpl implements CommentService {
         }
 
         // 从数据库获取评论列表和用户数据
-        articleCommentVOList = commentMapper.selectByArticleIdWithUser(articleId);
+        articleCommentVOList = commentMapper.selectByArticleIdWithUser(articleId, offset, pageSize);
         if (articleCommentVOList == null || articleCommentVOList.isEmpty()) {
             return null;
         }
@@ -160,8 +163,7 @@ public class CommentServiceImpl implements CommentService {
             // 增加文章评论数
             articleMapper.updateCommentCount(comment.getArticleId(), 1);
             // 删除文章评论列表缓存, 确保数据一致性
-            String cacheKey = COMMENT_ARTICLE + comment.getArticleId();
-            redisUtil.delete(cacheKey);
+            clearArticleCommentCache(comment.getArticleId());
         }
 
         return result;
@@ -177,11 +179,21 @@ public class CommentServiceImpl implements CommentService {
 
         if (result && oldComment != null) {
             // 删除文章评论列表缓存, 确保数据一致性
-            String cacheKey = COMMENT_ARTICLE + oldComment.getArticleId();
-            redisUtil.delete(cacheKey);
+            clearArticleCommentCache(oldComment.getArticleId());
         }
 
         return result;
+    }
+
+    /**
+     * 清除文章评论相关的所有缓存
+     * @param articleId 文章ID
+     */
+    private void clearArticleCommentCache(Long articleId) {
+        if (articleId != null) {
+            // 删除所有包含该文章ID的评论缓存
+            redisUtil.deletePattern(COMMENT_ARTICLE + articleId + "*");
+        }
     }
 
     @Transactional
@@ -200,8 +212,7 @@ public class CommentServiceImpl implements CommentService {
         // 减少文章评论数
         articleMapper.updateCommentCount(comment.getArticleId(), -1);
         // 删除文章评论列表缓存, 确保数据一致性
-        String cacheKey = COMMENT_ARTICLE + comment.getArticleId();
-        redisUtil.delete(cacheKey);
+        clearArticleCommentCache(comment.getArticleId());
 
         return true;
     }

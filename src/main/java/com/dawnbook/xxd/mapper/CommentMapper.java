@@ -31,12 +31,14 @@ public interface CommentMapper {
     List<Comment> selectByArticleId(Long articleId);
 
     /**
-     * 根据文章ID查询评论列表，包含用户信息
+     * 分页根据文章ID查询评论列表，包含用户信息
      *
      * @param articleId 文章ID
+     * @param offset 偏移量
+     * @param limit 限制数量
      * @return 评论VO列表
      */
-    List<ArticleCommentVO> selectByArticleIdWithUser(Long articleId);
+    List<ArticleCommentVO> selectByArticleIdWithUser(@Param("articleId") Long articleId, @Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 根据用户ID查询评论列表
