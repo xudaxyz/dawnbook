@@ -20,8 +20,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 /**
  * 文章Controller(前台)
  */
@@ -61,32 +59,6 @@ public class ArticleController {
             return Result.error(ResponseCode.ARTICLE_NOT_FOUND);
         }
         return Result.success(articleDetail);
-    }
-
-    /**
-     * 获取最新文章列表
-     *
-     * @param limit 数量
-     * @return 最新文章列表
-     */
-    @GetMapping("/latest")
-    public Result<List<Article>> getLatestArticles(@RequestParam int limit) {
-        log.info("获取最新文章列表");
-        List<Article> articles = articleService.getLatestArticles(limit);
-        return Result.success(articles);
-    }
-
-    /**
-     * 获取热门文章列表
-     *
-     * @param limit 数量
-     * @return 热门文章列表
-     */
-    @GetMapping("/hot")
-    public Result<List<ArticleUserVO>> getHotArticles(@RequestParam int limit) {
-        log.info("获取热门文章列表");
-        List<ArticleUserVO> articleUserVOS = articleService.getHotArticles(limit);
-        return Result.success(articleUserVOS);
     }
 
     /**
@@ -145,7 +117,7 @@ public class ArticleController {
     @RequireAuth
     @PutMapping("/{articleId}")
     public Result<Boolean> updateArticle(@PathVariable Long articleId, @RequestBody ArticleTagDTO articleTagDTO, @CurrentUser User currentUser) {
-        log.info("更新文章, 文章ID:{}, 用户ID:{}", articleId, currentUser.getId());
+        log.info("更新文章, 文章ID:{}, 用户ID:{}, 请求参数:{}", articleId, currentUser.getId(), articleTagDTO);
         // 检查文章是否存在
         Article existingArticle = articleService.getArticleById(articleId);
         if (existingArticle == null) {

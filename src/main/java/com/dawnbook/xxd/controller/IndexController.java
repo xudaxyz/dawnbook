@@ -3,6 +3,7 @@ package com.dawnbook.xxd.controller;
 import com.dawnbook.xxd.common.PageResult;
 import com.dawnbook.xxd.common.Result;
 import com.dawnbook.xxd.dto.ArticleQueryDTO;
+import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.vo.ArticleUserVO;
 import com.dawnbook.xxd.entity.model.Category;
 import com.dawnbook.xxd.entity.model.Tag;
@@ -40,7 +41,7 @@ public class IndexController {
     }
 
     /**
-     * 获取文章列表
+     * 获取推荐文章列表
      *
      * @param queryDTO 查询参数 {pageNum, pageSize, articleType, categoryId, tagId, keyword}
      * @return 文章列表
@@ -50,6 +51,32 @@ public class IndexController {
         log.info("获取文章列表, 查询参数:{}", queryDTO);
         PageResult<ArticleUserVO> result = articleService.getArticleList(queryDTO);
         return Result.success(result);
+    }
+
+    /**
+     * 获取热门文章列表
+     *
+     * @param limit 数量
+     * @return 热门文章列表
+     */
+    @GetMapping("/hot")
+    public Result<List<ArticleUserVO>> getHotArticles(@RequestParam int limit) {
+        log.info("获取热门文章列表");
+        List<ArticleUserVO> articleUserVOS = articleService.getHotArticles(limit);
+        return Result.success(articleUserVOS);
+    }
+
+    /**
+     * 获取最新文章列表
+     *
+     * @param limit 数量
+     * @return 最新文章列表
+     */
+    @GetMapping("/latest")
+    public Result<List<Article>> getLatestArticles(@RequestParam int limit) {
+        log.info("获取最新文章列表");
+        List<Article> articles = articleService.getLatestArticles(limit);
+        return Result.success(articles);
     }
 
 

@@ -31,9 +31,15 @@ import java.util.UUID;
 public class FileController {
 
     private final MinioService minioService;
+
+    private final UserService userService;
+
+    private final MinioProperties minioProperties;
+
     /**
      * 上传用户头像
-     * @param file 头像文件
+     *
+     * @param file        头像文件
      * @param currentUser 当前登录用户
      * @return 上传结果
      */
@@ -60,13 +66,11 @@ public class FileController {
             return Result.error(ResponseCode.INTERNAL_SERVER_ERROR, e.getMessage());
         }
     }
-    private final UserService userService;
-
-    private final MinioProperties minioProperties;
 
     /**
      * 上传通用文件
-     * @param file 要上传的文件
+     *
+     * @param file        要上传的文件
      * @param currentUser 当前登录用户
      * @return 上传结果
      */
@@ -106,8 +110,9 @@ public class FileController {
 
     /**
      * 获取文件预签名URL
-     * @param objectName 对象名称
-     * @param expiry 过期时间(秒)
+     *
+     * @param objectName  对象名称
+     * @param expiry      过期时间(秒)
      * @param currentUser 当前登录用户
      * @return 预签名URL
      */
@@ -136,15 +141,15 @@ public class FileController {
 
     /**
      * 删除文件
-     * @param objectName 对象名称
+     *
+     * @param fileName    文件名
      * @param currentUser 当前登录用户
      * @return 删除结果
      */
-    @DeleteMapping("/{objectName}")
+    @PostMapping("/delete")
     @RequireAuth
     public Result<?> deleteFile(
-            @Parameter(description = "对象名称", required = true, example = "avatars/123456.jpg")
-            @PathVariable String objectName,
+            @RequestParam String fileName,
             @CurrentUser User currentUser) {
 
         try {
@@ -152,16 +157,16 @@ public class FileController {
             if (!UserRoleConstant.ADMIN.equals(currentUser.getRole())) {
                 // 这里可以根据业务逻辑判断文件是否属于当前用户
                 // 例如, 检查头像是否属于当前用户
-                if (objectName.startsWith("avatars/") && currentUser.getAvatar() != null) {
-                    if (!currentUser.getAvatar().equals(objectName)) {
+                if (fileName.startsWith("avatars/") && currentUser.getAvatar() != null) {
+                    if (!currentUser.getAvatar().equals(fileName)) {
                         throw new BusinessException(ResponseCode.FORBIDDEN);
                     }
                 }
             }
 
-            minioService.deleteFile(objectName);
+            minioService.deleteFile(fileName);
 
-            log.info("文件删除成功：{}, 删除者：{}", objectName, currentUser.getUsername());
+            log.info("文件删除成功：{}, 删除者：{}", fileName, currentUser.getUsername());
             return Result.success();
         } catch (Exception e) {
             log.error("文件删除失败：{}", e.getMessage(), e);
