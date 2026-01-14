@@ -64,15 +64,29 @@ public class ArticleController {
     }
 
     /**
+     * 获取最新文章列表
+     *
+     * @param limit 数量
+     * @return 最新文章列表
+     */
+    @GetMapping("/latest")
+    public Result<List<Article>> getLatestArticles(@RequestParam int limit) {
+        log.info("获取最新文章列表");
+        List<Article> articles = articleService.getLatestArticles(limit);
+        return Result.success(articles);
+    }
+
+    /**
      * 获取热门文章列表
      *
-     * @return 文章列表
+     * @param limit 数量
+     * @return 热门文章列表
      */
     @GetMapping("/hot")
-    public Result<List<Article>> getHotArticles() {
+    public Result<List<ArticleUserVO>> getHotArticles(@RequestParam int limit) {
         log.info("获取热门文章列表");
-        List<Article> articles = articleService.getHotArticles();
-        return Result.success(articles);
+        List<ArticleUserVO> articleUserVOS = articleService.getHotArticles(limit);
+        return Result.success(articleUserVOS);
     }
 
     /**
@@ -114,7 +128,7 @@ public class ArticleController {
     @RequireAuth
     @PostMapping
     public Result<Long> createArticle(@RequestBody ArticleTagDTO articleTagDTO, @CurrentUser User currentUser) {
-        log.info("创建文章, 用户ID:{}", currentUser.getId());
+        log.info("用户: {} 创建文章, 文章详情:{}", currentUser.getNickname(), articleTagDTO);
         articleTagDTO.setUserId(currentUser.getId());
         Long articleId = articleService.createArticle(articleTagDTO);
         return Result.success(articleId);

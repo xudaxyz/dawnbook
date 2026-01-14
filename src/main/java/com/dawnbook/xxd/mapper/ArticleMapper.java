@@ -28,6 +28,7 @@ public interface ArticleMapper {
     ArticleDetailVO selectArticleDetailById(@Param("articleId") Long articleId);
 
     int countByQuery(@Param("query") ArticleQueryDTO queryDTO);
+
     int countByAdminQuery(@Param("query") AdminArticleQueryDTO queryDTO);
 
     int insert(Article article);
@@ -54,32 +55,45 @@ public interface ArticleMapper {
 
     /**
      * 根据查询条件获取文章管理VO列表
+     *
      * @param queryDTO 查询条件
-     * @param offset 偏移量
-     * @param limit 限制数量
+     * @param offset   偏移量
+     * @param limit    限制数量
      * @return 文章管理VO列表
      */
     List<ArticleManageVO> selectArticleManageList(@Param("query") AdminArticleQueryDTO queryDTO, @Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 根据查询条件获取待审核文章VO列表
+     *
      * @param queryDTO 查询条件
-     * @param offset 偏移量
-     * @param limit 限制数量
+     * @param offset   偏移量
+     * @param limit    限制数量
      * @return 待审核文章VO列表
      */
     List<PendingArticleVO> selectPendingArticles(@Param("query") AuditArticleQueryDTO queryDTO, @Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 统计待审核文章总数
+     *
      * @param queryDTO 查询条件
      * @return 总数
      */
     int countPendingArticles(@Param("query") AuditArticleQueryDTO queryDTO);
 
     /**
-     * 获取热门文章
+     * 获取最新文章列表
+     *
+     * @param limit 数量
+     * @return 最新文章列表
+     */
+    List<Article> selectLatestArticles(@Param("limit") int limit);
+
+    /**
+     * 获取热门文章列表
+     *
+     * @param limit 数量
      * @return 热门文章列表
      */
-    List<Article> selectHotArticles();
+    List<ArticleUserVO> selectHotArticles(@Param("limit") int limit);
 }

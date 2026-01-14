@@ -38,6 +38,7 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class ArticleServiceImpl implements ArticleService {
 
+
     private final ArticleMapper articleMapper;
     private final UserMapper userMapper;
 
@@ -50,6 +51,8 @@ public class ArticleServiceImpl implements ArticleService {
     // 缓存键前缀
     private static final String ARTICLE_CACHE = "article:";
     private static final String ARTICLES_CACHE = "articles:";
+    private static final String HOT_ARTICLES_CACHE = "articles:hot:";
+    private static final String LATEST_ARTICLES_CACHE = "articles:latest:";
     private static final String USER_ARTICLES_CACHE = "user:articles:";
     private static final String USER_ARTICLE_STATS_CACHE = "user:article:stats:";
 
@@ -319,7 +322,7 @@ public class ArticleServiceImpl implements ArticleService {
         article.setLastEditTime(now);
 
         // 文章状态为已发布时才设置发布日期
-        if (ArticleStatus.PUBLISHED.equals(article.getStatus())) {
+        if (ArticleStatus.PENDING.equals(article.getStatus())) {
             article.setPublishTime(now);
         }
 
@@ -641,8 +644,35 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public List<Article> getHotArticles() {
-        return articleMapper.selectHotArticles();
+    public List<Article> getLatestArticles(int limit) {
+        if (limit <= 0) {
+            limit = 5;
+        }
+        String cacheKey = LATEST_ARTICLES_CACHE + limit;
+        List<Article> latestArticles = redisUtil.get(cacheKey, new TypeReference<>() {
+        });
+
+        if (latestArticles != null && !latestArticles.isEmpty()) {
+            return latestArticles;
+        }
+        latestArticles = articleMapper.selectLatestArticles(limit);
+        redisUtil.set(cacheKey, latestArticles, 1, TimeUnit.MINUTES);
+        return latestArticles;
+    }
+
+    @Override
+    public List<ArticleUserVO> getHotArticles(int limit) {
+        limit = limit <= 0 ? 20 : limit;
+        String cacheKey = HOT_ARTICLES_CACHE + limit;
+        List<ArticleUserVO> hotArticles = redisUtil.get(cacheKey, new TypeReference<>() {
+        });
+
+        if (hotArticles != null && !hotArticles.isEmpty()) {
+            return hotArticles;
+        }
+        hotArticles = articleMapper.selectHotArticles(limit);
+        redisUtil.set(cacheKey, hotArticles, 1, TimeUnit.HOURS);
+        return hotArticles;
     }
 
     /**
@@ -763,7 +793,12 @@ public class ArticleServiceImpl implements ArticleService {
         article.setTitle(articleTagDTO.getTitle());
         article.setContent(articleTagDTO.getContent());
         article.setSummary(articleTagDTO.getSummary());
-        article.setCoverImage(articleTagDTO.getCoverImage());
+        // 当coverImage为空字符串时,设置为null, 避免数据库存储空字符串
+        if (articleTagDTO.getCoverImage() != null && !articleTagDTO.getCoverImage().isEmpty()) {
+            article.setCoverImage(articleTagDTO.getCoverImage());
+        } else {
+            article.setCoverImage(null);
+        }
         article.setUserId(articleTagDTO.getUserId());
         article.setCategoryId(articleTagDTO.getCategoryId());
         article.setStatus(articleTagDTO.getArticleStatus());

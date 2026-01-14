@@ -167,9 +167,16 @@ public interface ArticleService {
     boolean auditArticleReject(Long articleId, String reason);
 
     /**
+     * 获取最新文章列表
+     * @param limit 数量
+     * @return 最新文章列表
+     */
+    List<Article> getLatestArticles(int limit);
+
+    /**
      * 获取热门文章列表
+     * @param limit 数量
      * @return 热门文章列表
      */
-    List<Article> getHotArticles();
-
+    List<ArticleUserVO> getHotArticles(int limit);
 }
