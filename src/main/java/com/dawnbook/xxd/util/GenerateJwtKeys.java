@@ -27,7 +27,12 @@ public class GenerateJwtKeys {
         // 创建密钥存储目录
         File keysDir = new File("src/main/resources/jwt-keys");
         if (!keysDir.exists()) {
-            keysDir.mkdirs();
+            boolean result = keysDir.mkdirs();
+            if (result) {
+                System.out.println("密钥存储目录已创建: " + keysDir.getAbsolutePath());
+            } else {
+                System.out.println("密钥存储目录创建失败: " + keysDir.getAbsolutePath());
+            }
         }
 
         // 写入私钥到文件
@@ -43,10 +48,11 @@ public class GenerateJwtKeys {
 
     /**
      * 将密钥写入PEM格式的文件
-     * @param key 密钥对象
-     * @param dir 目录
+     *
+     * @param key      密钥对象
+     * @param dir      目录
      * @param fileName 文件名
-     * @param <T> 密钥类型
+     * @param <T>      密钥类型
      * @throws IOException IO异常
      */
     private static <T extends Key> void writeKeyToPemFile(T key, File dir, String fileName) throws IOException {

@@ -72,24 +72,24 @@ public class ArticleDetailVO {
     private Integer status;
 
     /**
-     * 是否置顶
+     * 是否置顶 1-置顶 0-不置顶
      */
-    private Boolean top;
+    private Integer top;
 
     /**
-     * 是否可见
+     * 是否可见 1-可见 0-不可见
      */
-    private Boolean visible;
+    private Integer visible;
 
     /**
-     * 是否允许转发
+     * 是否允许转发 1-允许 0-不允许
      */
-    private Boolean allowForward;
+    private Integer allowForward;
 
     /**
-     * 是否原创
+     * 是否原创 1-原创 0-转载
      */
-    private Boolean original;
+    private Integer original;
 
     /**
      * 文章创建时间

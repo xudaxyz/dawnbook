@@ -796,15 +796,15 @@ public class ArticleServiceImpl implements ArticleService {
         if (articleTagDTO.getCoverImage() != null && !articleTagDTO.getCoverImage().isEmpty()) {
             article.setCoverImage(articleTagDTO.getCoverImage());
         } else {
-            article.setCoverImage(null);
+            article.setCoverImage("");
         }
         article.setUserId(articleTagDTO.getUserId());
         article.setCategoryId(articleTagDTO.getCategoryId());
         article.setStatus(articleTagDTO.getArticleStatus());
-        article.setTop(articleTagDTO.getTop() ? 1 : 0);
-        article.setVisible(articleTagDTO.getVisible() ? 1 : 0);
-        article.setAllowForward(articleTagDTO.getAllowForward() ? 1 : 0);
-        article.setOriginal(articleTagDTO.getOriginal() ? 1 : 0);
+        article.setTop(articleTagDTO.getTop());
+        article.setVisible(articleTagDTO.getVisible());
+        article.setAllowForward(articleTagDTO.getAllowForward());
+        article.setOriginal(articleTagDTO.getOriginal());
         article.setCreateTime(articleTagDTO.getCreateTime());
         article.setUpdateTime(articleTagDTO.getUpdateTime());
         article.setPublishTime(articleTagDTO.getPublishTime());

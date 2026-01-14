@@ -13,6 +13,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -33,16 +35,16 @@ public class MinioServiceImpl implements MinioService {
         try {
             // 检查桶是否存在, 不存在则创建
             ensureBucketExists(bucketName);
-            
+
             // 获取文件输入流
             inputStream = file.getInputStream();
-            
+
             // 获取文件内容类型
             String contentType = file.getContentType();
             if (contentType == null) {
                 contentType = "application/octet-stream";
             }
-            
+
             // 上传文件
             minioClient.putObject(
                     PutObjectArgs.builder()
@@ -52,9 +54,9 @@ public class MinioServiceImpl implements MinioService {
                             .contentType(contentType)
                             .build()
             );
-            
+
             log.info("文件上传成功, 桶：{}, 对象：{}", bucketName, objectName);
-            
+
             // 返回文件路径, 而不是预签名URL, 避免URL过长导致数据库存储问题
             return objectName;
         } catch (Exception e) {
@@ -81,12 +83,12 @@ public class MinioServiceImpl implements MinioService {
         try {
             // 检查桶是否存在, 不存在则创建
             ensureBucketExists(bucketName);
-            
+
             // 如果contentType为null, 设置默认值
             if (contentType == null) {
                 contentType = "application/octet-stream";
             }
-            
+
             // 上传文件
             minioClient.putObject(
                     PutObjectArgs.builder()
@@ -96,9 +98,9 @@ public class MinioServiceImpl implements MinioService {
                             .contentType(contentType)
                             .build()
             );
-            
+
             log.info("文件流上传成功, 桶：{}, 对象：{}", bucketName, objectName);
-            
+
             // 返回文件路径, 而不是预签名URL, 避免URL过长导致数据库存储问题
             return objectName;
         } catch (Exception e) {
@@ -115,16 +117,18 @@ public class MinioServiceImpl implements MinioService {
                 log.warn("桶不存在, 跳过删除操作：{}", bucketName);
                 return;
             }
-            
+
+            String fileName = extractFilePath(bucketName, objectName);
+
             // 删除文件
             minioClient.removeObject(
                     RemoveObjectArgs.builder()
                             .bucket(bucketName)
-                            .object(objectName)
+                            .object(fileName)
                             .build()
             );
-            
-            log.info("文件删除成功, 桶：{}, 对象：{}", bucketName, objectName);
+
+            log.info("文件删除成功, 桶：{}, 对象：{}", bucketName, fileName);
         } catch (Exception e) {
             log.error("文件删除失败, 桶：{}, 对象：{}, 错误：{}", bucketName, objectName, e.getMessage(), e);
             throw new BusinessException(ResponseCode.FILE_DELETE_FAILED);
@@ -144,7 +148,7 @@ public class MinioServiceImpl implements MinioService {
                 log.warn("桶不存在, 无法生成URL：{}", bucketName);
                 return null;
             }
-            
+
             // 生成预签名URL
             String url = minioClient.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
@@ -154,7 +158,7 @@ public class MinioServiceImpl implements MinioService {
                             .expiry(Math.toIntExact(expiry), TimeUnit.SECONDS)
                             .build()
             );
-            
+
             log.info("生成预签名URL成功, 桶：{}, 对象：{}, URL：{}", bucketName, objectName, url);
             return url;
         } catch (Exception e) {
@@ -192,7 +196,7 @@ public class MinioServiceImpl implements MinioService {
                 log.debug("桶已存在, 跳过创建：{}", bucketName);
                 return;
             }
-            
+
             // 创建桶
             minioClient.makeBucket(
                     MakeBucketArgs.builder()
@@ -200,7 +204,7 @@ public class MinioServiceImpl implements MinioService {
                             .region(minioProperties.getRegion())
                             .build()
             );
-            
+
             log.info("桶创建成功：{}", bucketName);
         } catch (Exception e) {
             log.error("桶创建失败, 桶：{}, 错误：{}", bucketName, e.getMessage(), e);
@@ -218,7 +222,7 @@ public class MinioServiceImpl implements MinioService {
                             .object(objectName)
                             .build()
             );
-            
+
             log.debug("获取文件大小成功, 桶：{}, 对象：{}, 大小：{}", bucketName, objectName, stat.size());
             return stat.size();
         } catch (Exception e) {
@@ -237,7 +241,7 @@ public class MinioServiceImpl implements MinioService {
                             .object(objectName)
                             .build()
             );
-            
+
             log.debug("获取文件内容类型成功, 桶：{}, 对象：{}, 类型：{}", bucketName, objectName, stat.contentType());
             return stat.contentType();
         } catch (Exception e) {
@@ -245,9 +249,10 @@ public class MinioServiceImpl implements MinioService {
             return null;
         }
     }
-    
+
     /**
      * 确保桶存在, 不存在则创建
+     *
      * @param bucketName 桶名称
      */
     private void ensureBucketExists(String bucketName) {
@@ -255,4 +260,38 @@ public class MinioServiceImpl implements MinioService {
             createBucket(bucketName);
         }
     }
+
+    /**
+     * 获取文件路径
+     *
+     * @param bucketName 桶名称
+     * @param filePath   文件路径
+     * @return 文件路径
+     */
+    private static String extractFilePath(String bucketName, String filePath) {
+        try {
+            URI uri = new URI(filePath);
+            String path = uri.getPath();
+
+            path = path.startsWith("/") ? path.substring(1) : path;
+
+            String bucketPrefix = bucketName + "/";
+            int bucketIndex = path.indexOf(bucketPrefix);
+
+            if (bucketIndex == -1) {
+                throw new IllegalArgumentException("存储桶名称 '" + bucketName + "' 在路径中未找到: " + path);
+            }
+
+            String objectPath = path.substring(bucketIndex + bucketPrefix.length());
+
+            if (objectPath.isEmpty()) {
+                throw new IllegalArgumentException("对象路径为空，URL 格式不正确: " + filePath);
+            }
+
+            return objectPath;
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("无效的 URL 格式: " + filePath, e);
+        }
+    }
+
 }

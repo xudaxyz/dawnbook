@@ -2,6 +2,7 @@ package com.dawnbook.xxd.dto;
 
 import com.dawnbook.xxd.entity.model.Tag;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.List;
  * 文章标签请求体
  */
 @Data
+@EqualsAndHashCode(callSuper = false)
 public class ArticleTagDTO {
     /**
      * 文章ID
@@ -47,29 +49,29 @@ public class ArticleTagDTO {
     private Long categoryId;
 
     /**
-     * 文章状态
+     * 文章状态 0-草稿 1-审核中 2-已发布 3-已下架 4-回收站
      */
     private Integer articleStatus;
 
     /**
-     * 是否置顶
+     * 是否置顶 0-不置顶 1-置顶
      */
-    private Boolean top;
+    private Integer top;
 
     /**
-     * 可见性(私有/公开)
+     * 可见性(私有/公开) 0-私有 1-公开
      */
-    private Boolean visible;
+    private Integer visible;
 
     /**
-     * 是否允许转发
+     * 是否允许转发 0-不允许 1-允许
      */
-    private Boolean allowForward;
+    private Integer allowForward;
 
     /**
-     * 是否原创
+     * 是否原创 0-非原创 1-原创
      */
-    private Boolean original;
+    private Integer original;
 
     /**
      * 创建时间
@@ -91,25 +93,4 @@ public class ArticleTagDTO {
      */
     private List<Tag> tagList;
 
-    @Override
-    public String toString() {
-        return "ArticleTagDTO{" +
-                "id=" + id +
-                ", title='" + title + '\'' +
-                ", content='" + content + '\'' +
-                ", summary='" + summary + '\'' +
-                ", coverImage='" + coverImage + '\'' +
-                ", userId=" + userId +
-                ", categoryId=" + categoryId +
-                ", articleStatus=" + articleStatus +
-                ", top=" + top +
-                ", visible=" + visible +
-                ", allowForward=" + allowForward +
-                ", original=" + original +
-                ", createTime=" + createTime +
-                ", updateTime=" + updateTime +
-                ", publishTime=" + publishTime +
-                ", tagList=" + tagList +
-                '}';
-    }
 }
