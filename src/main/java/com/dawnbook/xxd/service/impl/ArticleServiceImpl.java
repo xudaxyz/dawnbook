@@ -13,10 +13,7 @@ import com.dawnbook.xxd.entity.model.Tag;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleMapper;
 import com.dawnbook.xxd.mapper.UserMapper;
-import com.dawnbook.xxd.service.ArticleService;
-import com.dawnbook.xxd.service.ArticleTagService;
-import com.dawnbook.xxd.service.FileUrlService;
-import com.dawnbook.xxd.service.UserService;
+import com.dawnbook.xxd.service.*;
 import com.dawnbook.xxd.util.RedisUtil;
 import com.dawnbook.xxd.vo.*;
 import lombok.RequiredArgsConstructor;
@@ -124,7 +121,7 @@ public class ArticleServiceImpl implements ArticleService {
         int total = articleMapper.countByQuery(queryDTO);
 
         // 确保用户头像
-        fileUrlService.ensureUserAvatarsAreFullUrl(articleUserVOs);
+        fileUrlService.ensureImagesAreFullUrl(articleUserVOs);
 
         // 构建分页结果
         PageResult<ArticleUserVO> result = PageResult.build(
@@ -668,9 +665,11 @@ public class ArticleServiceImpl implements ArticleService {
         });
 
         if (hotArticles != null && !hotArticles.isEmpty()) {
+            fileUrlService.ensureImagesAreFullUrl(hotArticles);
             return hotArticles;
         }
         hotArticles = articleMapper.selectHotArticles(limit);
+        fileUrlService.ensureImagesAreFullUrl(hotArticles);
         redisUtil.set(cacheKey, hotArticles, 1, TimeUnit.HOURS);
         return hotArticles;
     }

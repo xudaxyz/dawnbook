@@ -29,12 +29,13 @@ public class MinioServiceImpl implements MinioService {
 
     @Override
     public String uploadFile(MultipartFile file, String bucketName, String objectName) {
+        InputStream inputStream = null;
         try {
             // 检查桶是否存在, 不存在则创建
             ensureBucketExists(bucketName);
             
             // 获取文件输入流
-            InputStream inputStream = file.getInputStream();
+            inputStream = file.getInputStream();
             
             // 获取文件内容类型
             String contentType = file.getContentType();
@@ -60,10 +61,12 @@ public class MinioServiceImpl implements MinioService {
             log.error("文件上传失败, 桶：{}, 对象：{}, 错误：{}", bucketName, objectName, e.getMessage(), e);
             throw new BusinessException(ResponseCode.FILE_UPLOAD_FAILED);
         } finally {
-            try {
-                file.getInputStream().close();
-            } catch (IOException e) {
-                log.error("关闭文件输入流失败", e);
+            if (inputStream != null) {
+                try {
+                    inputStream.close();
+                } catch (IOException e) {
+                    log.error("关闭文件输入流失败", e);
+                }
             }
         }
     }

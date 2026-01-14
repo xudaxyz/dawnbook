@@ -117,6 +117,7 @@ public enum ResponseCode {
     FILE_EMPTY("文件为空"),
     FILE_TOO_LARGE("文件过大"),
     FILE_TYPE_NOT_ALLOWED("文件类型不允许"),
+    FILE_UPLOAD_SUCCESS("文件上传成功"),
     FILE_UPLOAD_FAILED("文件上传失败"),
     FILE_URL_FAILED("获取文件URL失败"),
     FILE_DELETE_FAILED("文件删除失败"),

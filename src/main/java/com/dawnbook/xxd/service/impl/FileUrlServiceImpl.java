@@ -75,7 +75,7 @@ public class FileUrlServiceImpl implements FileUrlService {
     }
 
     @Override
-    public void ensureUserAvatarsAreFullUrl(List<ArticleUserVO> ArticleUserVOList) {
+    public void ensureImagesAreFullUrl(List<ArticleUserVO> ArticleUserVOList) {
         if (ArticleUserVOList == null || ArticleUserVOList.isEmpty()) {
             return;
         }
@@ -85,7 +85,9 @@ public class FileUrlServiceImpl implements FileUrlService {
             }
             // 转换当前评论的头像
             String fullAvatarUrl = convertToFullUrl(ArticleUserVO.getAvatar());
+            String coverImageUrl = convertToFullUrl(ArticleUserVO.getCoverImage());
             ArticleUserVO.setAvatar(fullAvatarUrl);
+            ArticleUserVO.setCoverImage(coverImageUrl);
         }
     }
 

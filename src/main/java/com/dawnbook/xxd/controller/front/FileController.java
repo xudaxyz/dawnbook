@@ -97,7 +97,7 @@ public class FileController {
             String fileUrl = minioService.uploadFile(file, objectName);
 
             log.info("文件上传成功：{}, 上传者：{}", fileUrl, currentUser.getUsername());
-            return Result.success(fileUrl);
+            return Result.success(ResponseCode.FILE_UPLOAD_SUCCESS, fileUrl);
         } catch (Exception e) {
             log.error("文件上传失败：{}", e.getMessage(), e);
             return Result.error(ResponseCode.FILE_UPLOAD_FAILED);

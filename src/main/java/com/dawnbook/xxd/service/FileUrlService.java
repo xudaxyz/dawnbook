@@ -34,9 +34,9 @@ public interface FileUrlService {
 
     /**
      * 确保ArticleUserVO中User对象中的头像字段是完整的预签名URL
-     * @param ArticleUserVOList 文章用户查询对象列表
+     * @param articleUserVOList 文章用户查询对象列表
      */
-    void ensureUserAvatarsAreFullUrl(List<ArticleUserVO> ArticleUserVOList);
+    void ensureImagesAreFullUrl(List<ArticleUserVO> articleUserVOList);
 
     /**
      * 确保Article对象中的封面图字段是完整的预签名URL
