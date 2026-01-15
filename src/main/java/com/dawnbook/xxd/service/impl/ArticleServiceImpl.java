@@ -261,6 +261,11 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException(ResponseCode.QUERY_CONDITION_EMPTY);
         }
 
+        // 验证days参数
+        if (days != null && days < 0) {
+            throw new BusinessException(ResponseCode.WRONG_ARGUMENT);
+        }
+
         // 构建缓存键
         String cacheKey = USER_ARTICLE_STATS_CACHE + userId + ":" + (days != null ? days : "all");
 
@@ -278,6 +283,57 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 查询用户文章统计数据
         ArticleStatResultVO stats = articleMapper.selectUserArticleStats(userId, startTime);
+
+        // 确保返回对象不为null
+        if (stats == null) {
+            stats = new ArticleStatResultVO();
+            stats.setTotalArticles(0L);
+            stats.setTotalViews(0L);
+            stats.setTotalLikes(0L);
+            stats.setTotalComments(0L);
+            stats.setTotalCollects(0L);
+            stats.setTotalShares(0L);
+            stats.setAvgViews(0L);
+            stats.setAvgLikes(0L);
+            stats.setAvgComments(0L);
+            stats.setAvgCollects(0L);
+            stats.setAvgShares(0L);
+            stats.setTrends(new ArrayList<>());
+        }
+
+        // 确保趋势数据不为null
+        if (stats.getTrends() == null) {
+            // 查询趋势数据
+            List<ArticleStatVO> trends = articleMapper.selectUserArticleTrends(userId, startTime);
+            stats.setTrends(trends != null ? trends : new ArrayList<>());
+        }
+
+        // 计算平均值(避免除零错误)
+        if (stats.getTotalArticles() != null && stats.getTotalArticles() > 0) {
+            long totalArticles = stats.getTotalArticles();
+            if (stats.getTotalViews() != null) {
+                stats.setAvgViews(stats.getTotalViews() / totalArticles);
+            }
+            if (stats.getTotalLikes() != null) {
+                stats.setAvgLikes(stats.getTotalLikes() / totalArticles);
+            }
+            if (stats.getTotalComments() != null) {
+                stats.setAvgComments(stats.getTotalComments() / totalArticles);
+            }
+            if (stats.getTotalCollects() != null) {
+                stats.setAvgCollects(stats.getTotalCollects() / totalArticles);
+            }
+            if (stats.getTotalShares() != null) {
+                stats.setAvgShares(stats.getTotalShares() / totalArticles);
+            }
+        } else {
+            // 确保所有平均值为0
+            stats.setAvgViews(0L);
+            stats.setAvgLikes(0L);
+            stats.setAvgComments(0L);
+            stats.setAvgCollects(0L);
+            stats.setAvgShares(0L);
+        }
 
         // 设置缓存
         redisUtil.set(cacheKey, stats, 1, TimeUnit.HOURS);

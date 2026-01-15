@@ -375,6 +375,25 @@
         </if>
     </select>
 
+    <!-- 获取用户文章趋势数据 -->
+    <select id="selectUserArticleTrends" resultType="com.dawnbook.xxd.vo.ArticleStatVO">
+        SELECT
+        DATE(create_time) AS date,
+        COUNT(*) AS articleCount,
+        SUM(view_count) AS viewCount,
+        SUM(like_count) AS likeCount,
+        SUM(comment_count) AS commentCount,
+        SUM(collect_count) AS collectCount,
+        SUM(share_count) AS shareCount
+        FROM article
+        WHERE user_id = #{userId} AND deleted = 1
+        <if test="startTime != null">
+            AND create_time <![CDATA[ >= ]]> #{startTime}
+        </if>
+        GROUP BY DATE(create_time)
+        ORDER BY DATE(create_time) ASC
+    </select>
+
     <!-- 获取文章管理VO列表 -->
     <select id="selectArticleManageList" resultType="com.dawnbook.xxd.vo.ArticleManageVO">
         SELECT

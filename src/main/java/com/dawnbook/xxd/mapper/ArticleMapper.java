@@ -7,6 +7,7 @@ import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.vo.ArticleDetailVO;
 import com.dawnbook.xxd.vo.ArticleManageVO;
 import com.dawnbook.xxd.vo.ArticleStatResultVO;
+import com.dawnbook.xxd.vo.ArticleStatVO;
 import com.dawnbook.xxd.vo.ArticleUserVO;
 import com.dawnbook.xxd.vo.PendingArticleVO;
 import jakarta.validation.constraints.NotNull;
@@ -52,6 +53,15 @@ public interface ArticleMapper {
     int permanentlyDelete(Long id);
 
     ArticleStatResultVO selectUserArticleStats(Long userId, LocalDateTime startTime);
+
+    /**
+     * 获取用户文章趋势数据
+     *
+     * @param userId    用户ID
+     * @param startTime 开始时间
+     * @return 趋势数据列表
+     */
+    List<ArticleStatVO> selectUserArticleTrends(Long userId, LocalDateTime startTime);
 
     /**
      * 根据查询条件获取文章管理VO列表
