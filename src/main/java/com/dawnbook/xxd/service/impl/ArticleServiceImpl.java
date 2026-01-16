@@ -409,18 +409,18 @@ public class ArticleServiceImpl implements ArticleService {
         if (totalLikes != null) {
             return totalLikes;
         }
-        
+
         // 从数据库查询
         totalLikes = articleMapper.countTotalLikes();
         // 处理null值，返回0
         totalLikes = totalLikes == null ? 0L : totalLikes;
-        
+
         // 设置缓存，过期时间1小时
         redisUtil.set(cacheKey, totalLikes, 1, TimeUnit.HOURS);
-        
+
         return totalLikes;
     }
-    
+
     @Override
     public long getTodayNewLikes() {
         // 尝试从缓存获取
@@ -429,18 +429,18 @@ public class ArticleServiceImpl implements ArticleService {
         if (todayLikes != null) {
             return todayLikes;
         }
-        
+
         // 从数据库查询
         todayLikes = articleMapper.countTodayNewLikes();
         // 处理null值，返回0
         todayLikes = todayLikes == null ? 0L : todayLikes;
-        
+
         // 设置缓存，过期时间10分钟
         redisUtil.set(cacheKey, todayLikes, 10, TimeUnit.MINUTES);
-        
+
         return todayLikes;
     }
-    
+
     @Override
     public long getYesterdayNewLikes() {
         // 尝试从缓存获取
@@ -449,15 +449,15 @@ public class ArticleServiceImpl implements ArticleService {
         if (yesterdayLikes != null) {
             return yesterdayLikes;
         }
-        
+
         // 从数据库查询
         yesterdayLikes = articleMapper.countYesterdayNewLikes();
         // 处理null值，返回0
         yesterdayLikes = yesterdayLikes == null ? 0L : yesterdayLikes;
-        
+
         // 设置缓存，过期时间10分钟
         redisUtil.set(cacheKey, yesterdayLikes, 10, TimeUnit.MINUTES);
-        
+
         return yesterdayLikes;
     }
 
@@ -898,6 +898,10 @@ public class ArticleServiceImpl implements ArticleService {
             cacheKey.append(queryDTO.getArticleType()).append(":");
         } else {
             cacheKey.append("all:");
+        }
+
+        if (queryDTO.getKeyword() != null) {
+            cacheKey.append("keyword:").append(queryDTO.getKeyword()).append(":");
         }
 
         if (!queryDTO.getStatusList().isEmpty()) {
