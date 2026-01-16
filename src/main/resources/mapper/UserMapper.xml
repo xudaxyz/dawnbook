@@ -246,4 +246,19 @@
         </foreach>
         AND deleted = 1
     </update>
+    
+    <!-- 获取总用户数 -->
+    <select id="countTotalUsers" resultType="long">
+        SELECT COUNT(*) FROM user WHERE deleted = 1
+    </select>
+    
+    <!-- 获取今日新增用户数 -->
+    <select id="countTodayNewUsers" resultType="long">
+        SELECT COUNT(*) FROM user WHERE deleted = 1 AND DATE(create_time) = CURDATE()
+    </select>
+    
+    <!-- 获取昨日新增用户数 -->
+    <select id="countYesterdayNewUsers" resultType="long">
+        SELECT COUNT(*) FROM user WHERE deleted = 1 AND DATE(create_time) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+    </select>
 </mapper>

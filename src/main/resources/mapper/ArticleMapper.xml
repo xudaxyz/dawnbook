@@ -374,6 +374,52 @@
             AND create_time >= #{startTime}
         </if>
     </select>
+    
+    <!-- 获取管理员文章统计数据 -->
+    <select id="selectAdminArticleStats" resultType="com.dawnbook.xxd.vo.ArticleStatResultVO">
+        SELECT
+        COUNT(*) AS totalArticles,
+        SUM(view_count) AS totalViews,
+        SUM(like_count) AS totalLikes,
+        SUM(comment_count) AS totalComments,
+        SUM(collect_count) AS totalCollects,
+        SUM(share_count) AS totalShares
+        FROM article
+        WHERE deleted = 1
+        <if test="startTime != null">
+            AND create_time >= #{startTime}
+        </if>
+    </select>
+    
+    <!-- 获取今日新增文章数 -->
+    <select id="countTodayNewArticles" resultType="long">
+        SELECT COUNT(*) FROM article WHERE deleted = 1 AND DATE(create_time) = CURDATE()
+    </select>
+    
+    <!-- 获取昨日新增文章数 -->
+    <select id="countYesterdayNewArticles" resultType="long">
+        SELECT COUNT(*) FROM article WHERE deleted = 1 AND DATE(create_time) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+    </select>
+    
+    <!-- 获取总文章数 -->
+    <select id="countTotalArticles" resultType="long">
+        SELECT COUNT(*) FROM article WHERE deleted = 1
+    </select>
+    
+    <!-- 获取总点赞数 -->
+    <select id="countTotalLikes" resultType="long">
+        SELECT SUM(like_count) FROM article WHERE deleted = 1
+    </select>
+    
+    <!-- 获取今日新增点赞数 -->
+    <select id="countTodayNewLikes" resultType="long">
+        SELECT SUM(like_count) FROM article WHERE deleted = 1 AND DATE(create_time) = CURDATE()
+    </select>
+    
+    <!-- 获取昨日新增点赞数 -->
+    <select id="countYesterdayNewLikes" resultType="long">
+        SELECT SUM(like_count) FROM article WHERE deleted = 1 AND DATE(create_time) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+    </select>
 
     <!-- 获取用户文章趋势数据 -->
     <select id="selectUserArticleTrends" resultType="com.dawnbook.xxd.vo.ArticleStatVO">

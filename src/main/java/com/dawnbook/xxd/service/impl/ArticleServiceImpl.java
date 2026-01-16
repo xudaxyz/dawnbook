@@ -217,9 +217,14 @@ public class ArticleServiceImpl implements ArticleService {
         // 构建缓存键
         String cacheKey = USER_ARTICLES_CACHE + userId + ":status" + queryDTO.getStatusList();
 
+        if (queryDTO.getKeyword() != null && !queryDTO.getKeyword().isEmpty()) {
+            cacheKey += ":keyword" + queryDTO.getKeyword();
+        }
+
         // 尝试从缓存获取
         PageResult<Article> cachedResult = redisUtil.get(cacheKey, new TypeReference<>() {
         });
+
         if (cachedResult != null) {
             return cachedResult;
         }
@@ -341,6 +346,121 @@ public class ArticleServiceImpl implements ArticleService {
         return stats;
     }
 
+
+    @Override
+    public long getTodayNewArticles() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:article:today";
+        Long todayCount = redisUtil.get(cacheKey, Long.class);
+        if (todayCount != null) {
+            return todayCount;
+        }
+
+        // 从数据库查询
+        todayCount = articleMapper.countTodayNewArticles();
+
+        // 设置缓存，过期时间10分钟
+        redisUtil.set(cacheKey, todayCount, 10, TimeUnit.MINUTES);
+
+        return todayCount;
+    }
+
+    @Override
+    public long getYesterdayNewArticles() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:article:yesterday";
+        Long yesterdayCount = redisUtil.get(cacheKey, Long.class);
+        if (yesterdayCount != null) {
+            return yesterdayCount;
+        }
+
+        // 从数据库查询
+        yesterdayCount = articleMapper.countYesterdayNewArticles();
+
+        // 设置缓存，过期时间10分钟
+        redisUtil.set(cacheKey, yesterdayCount, 10, TimeUnit.MINUTES);
+
+        return yesterdayCount;
+    }
+
+    @Override
+    public long getTotalArticles() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:article:total";
+        Long totalCount = redisUtil.get(cacheKey, Long.class);
+        if (totalCount != null) {
+            return totalCount;
+        }
+
+        // 从数据库查询
+        totalCount = articleMapper.countTotalArticles();
+
+        // 设置缓存，过期时间1小时
+        redisUtil.set(cacheKey, totalCount, 1, TimeUnit.HOURS);
+
+        return totalCount;
+    }
+
+    @Override
+    public long getTotalLikes() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:likes:total";
+        Long totalLikes = redisUtil.get(cacheKey, Long.class);
+        if (totalLikes != null) {
+            return totalLikes;
+        }
+        
+        // 从数据库查询
+        totalLikes = articleMapper.countTotalLikes();
+        // 处理null值，返回0
+        totalLikes = totalLikes == null ? 0L : totalLikes;
+        
+        // 设置缓存，过期时间1小时
+        redisUtil.set(cacheKey, totalLikes, 1, TimeUnit.HOURS);
+        
+        return totalLikes;
+    }
+    
+    @Override
+    public long getTodayNewLikes() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:likes:today";
+        Long todayLikes = redisUtil.get(cacheKey, Long.class);
+        if (todayLikes != null) {
+            return todayLikes;
+        }
+        
+        // 从数据库查询
+        todayLikes = articleMapper.countTodayNewLikes();
+        // 处理null值，返回0
+        todayLikes = todayLikes == null ? 0L : todayLikes;
+        
+        // 设置缓存，过期时间10分钟
+        redisUtil.set(cacheKey, todayLikes, 10, TimeUnit.MINUTES);
+        
+        return todayLikes;
+    }
+    
+    @Override
+    public long getYesterdayNewLikes() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:likes:yesterday";
+        Long yesterdayLikes = redisUtil.get(cacheKey, Long.class);
+        if (yesterdayLikes != null) {
+            return yesterdayLikes;
+        }
+        
+        // 从数据库查询
+        yesterdayLikes = articleMapper.countYesterdayNewLikes();
+        // 处理null值，返回0
+        yesterdayLikes = yesterdayLikes == null ? 0L : yesterdayLikes;
+        
+        // 设置缓存，过期时间10分钟
+        redisUtil.set(cacheKey, yesterdayLikes, 10, TimeUnit.MINUTES);
+        
+        return yesterdayLikes;
+    }
+
     /**
      * 创建文章
      *
@@ -356,10 +476,10 @@ public class ArticleServiceImpl implements ArticleService {
         Article article = copyToArticle(articleTagDTO);
 
         // 设置文章状态, 默认为待审核
-        if (articleTagDTO.getArticleStatus() == null) {
+        if (articleTagDTO.getStatus() == null) {
             article.setStatus(ArticleStatus.PENDING);
         } else {
-            article.setStatus(articleTagDTO.getArticleStatus());
+            article.setStatus(articleTagDTO.getStatus());
         }
 
         // 设置默认值
@@ -428,7 +548,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 如果文章状态从草稿变为已发布, 设置发布时间
         if (!ArticleStatus.PUBLISHED.equals(existingArticle.getStatus())
-                && ArticleStatus.PUBLISHED.equals(articleTagDTO.getArticleStatus())
+                && ArticleStatus.PUBLISHED.equals(articleTagDTO.getStatus())
                 && articleTagDTO.getPublishTime() == null) {
             articleTagDTO.setPublishTime(now);
         }
@@ -856,7 +976,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
         article.setUserId(articleTagDTO.getUserId());
         article.setCategoryId(articleTagDTO.getCategoryId());
-        article.setStatus(articleTagDTO.getArticleStatus());
+        article.setStatus(articleTagDTO.getStatus());
         article.setTop(articleTagDTO.getTop());
         article.setVisible(articleTagDTO.getVisible());
         article.setAllowForward(articleTagDTO.getAllowForward());

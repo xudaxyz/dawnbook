@@ -56,6 +56,24 @@ public interface ArticleService {
      * @return 统计数据
      */
     ArticleStatResultVO getUserArticleStats(Long userId, Integer days);
+    
+    /**
+     * 获取今日新增文章数
+     * @return 今日新增文章数
+     */
+    long getTodayNewArticles();
+    
+    /**
+     * 获取昨日新增文章数
+     * @return 昨日新增文章数
+     */
+    long getYesterdayNewArticles();
+    
+    /**
+     * 获取总文章数
+     * @return 总文章数
+     */
+    long getTotalArticles();
 
     /**
      * 创建文章
@@ -179,4 +197,22 @@ public interface ArticleService {
      * @return 热门文章列表
      */
     List<ArticleUserVO> getHotArticles(int limit);
+
+    /**
+     * 获取总点赞数
+     * @return 总点赞数
+     */
+    long getTotalLikes();
+
+    /**
+     * 获取今日新增点赞数
+     * @return 今日新增点赞数
+     */
+    long getTodayNewLikes();
+
+    /**
+     * 获取昨日新增点赞数
+     * @return 昨日新增点赞数
+     */
+    long getYesterdayNewLikes();
 }

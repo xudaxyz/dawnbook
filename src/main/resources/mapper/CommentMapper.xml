@@ -196,4 +196,19 @@
             AND c.deleted = #{deleted}
         </if>
     </select>
+    
+    <!-- 获取总评论数 -->
+    <select id="countTotalComments" resultType="long">
+        SELECT COUNT(*) FROM comment WHERE deleted = 1
+    </select>
+    
+    <!-- 获取今日新增评论数 -->
+    <select id="countTodayNewComments" resultType="long">
+        SELECT COUNT(*) FROM comment WHERE deleted = 1 AND DATE(create_time) = CURDATE()
+    </select>
+    
+    <!-- 获取昨日新增评论数 -->
+    <select id="countYesterdayNewComments" resultType="long">
+        SELECT COUNT(*) FROM comment WHERE deleted = 1 AND DATE(create_time) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+    </select>
 </mapper>

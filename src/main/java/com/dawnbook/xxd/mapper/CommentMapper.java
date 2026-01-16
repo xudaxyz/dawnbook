@@ -102,5 +102,22 @@ public interface CommentMapper {
      * @return 评论列表
      */
     List<CommentUserVO> selectByAdminQuery(@Param("query") CommentQueryDTO commentQueryDTO, @Param("offset") int offset, @Param("limit") int limit );
-
+    
+    /**
+     * 获取今日新增评论数
+     * @return 今日新增评论数
+     */
+    long countTodayNewComments();
+    
+    /**
+     * 获取昨日新增评论数
+     * @return 昨日新增评论数
+     */
+    long countYesterdayNewComments();
+    
+    /**
+     * 获取总评论数
+     * @return 总评论数
+     */
+    long countTotalComments();
 }

@@ -136,6 +136,25 @@ public interface UserService {
      * @return 用户数量
      */
     long getUsersCount(UserQueryDTO queryDTO);
+    
+    /**
+     * 获取用户统计数据
+     * @param days 统计天数
+     * @return 用户统计数据
+     */
+    long getTotalUsers();
+    
+    /**
+     * 获取今日新增用户数
+     * @return 今日新增用户数
+     */
+    long getTodayNewUsers();
+    
+    /**
+     * 获取昨日新增用户数
+     * @return 昨日新增用户数
+     */
+    long getYesterdayNewUsers();
 
     /**
      * 检查昵称是否存在

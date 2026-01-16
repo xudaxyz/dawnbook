@@ -99,4 +99,22 @@ public interface CommentService {
      * @return 审核结果
      */
     boolean approveComment(Long id, int status);
+    
+    /**
+     * 获取今日新增评论数
+     * @return 今日新增评论数
+     */
+    long getTodayNewComments();
+    
+    /**
+     * 获取昨日新增评论数
+     * @return 昨日新增评论数
+     */
+    long getYesterdayNewComments();
+    
+    /**
+     * 获取总评论数
+     * @return 总评论数
+     */
+    long getTotalComments();
 }

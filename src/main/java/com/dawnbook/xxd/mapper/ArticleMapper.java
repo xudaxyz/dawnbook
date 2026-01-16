@@ -53,6 +53,32 @@ public interface ArticleMapper {
     int permanentlyDelete(Long id);
 
     ArticleStatResultVO selectUserArticleStats(Long userId, LocalDateTime startTime);
+    
+    /**
+     * 获取管理员文章统计数据
+     *
+     * @param startTime 开始时间
+     * @return 统计数据
+     */
+    ArticleStatResultVO selectAdminArticleStats(LocalDateTime startTime);
+    
+    /**
+     * 获取今日新增文章数
+     * @return 今日新增文章数
+     */
+    long countTodayNewArticles();
+    
+    /**
+     * 获取昨日新增文章数
+     * @return 昨日新增文章数
+     */
+    long countYesterdayNewArticles();
+    
+    /**
+     * 获取总文章数
+     * @return 总文章数
+     */
+    long countTotalArticles();
 
     /**
      * 获取用户文章趋势数据
@@ -106,4 +132,22 @@ public interface ArticleMapper {
      * @return 热门文章列表
      */
     List<ArticleUserVO> selectHotArticles(@Param("limit") int limit);
+    
+    /**
+     * 获取总点赞数
+     * @return 总点赞数
+     */
+    Long countTotalLikes();
+    
+    /**
+     * 获取今日新增点赞数
+     * @return 今日新增点赞数
+     */
+    Long countTodayNewLikes();
+    
+    /**
+     * 获取昨日新增点赞数
+     * @return 昨日新增点赞数
+     */
+    Long countYesterdayNewLikes();
 }

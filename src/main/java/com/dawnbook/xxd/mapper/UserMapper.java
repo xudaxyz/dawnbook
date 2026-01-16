@@ -160,4 +160,22 @@ public interface UserMapper {
      * @return 影响行数
      */
     int batchDelete(@Param("userIds") List<Long> userIds);
+    
+    /**
+     * 获取总用户数
+     * @return 总用户数
+     */
+    long countTotalUsers();
+    
+    /**
+     * 获取今日新增用户数
+     * @return 今日新增用户数
+     */
+    long countTodayNewUsers();
+    
+    /**
+     * 获取昨日新增用户数
+     * @return 昨日新增用户数
+     */
+    long countYesterdayNewUsers();
 }

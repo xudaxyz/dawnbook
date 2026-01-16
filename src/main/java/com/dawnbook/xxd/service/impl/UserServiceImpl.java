@@ -468,6 +468,60 @@ public class UserServiceImpl implements UserService {
     public long getUsersCount(UserQueryDTO queryDTO) {
         return userMapper.countUsers(queryDTO, DawnConstant.ALL);
     }
+    
+    @Override
+    public long getTotalUsers() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:user:total";
+        Long totalUsers = redisUtil.get(cacheKey, Long.class);
+        if (totalUsers != null) {
+            return totalUsers;
+        }
+        
+        // 从数据库查询
+        totalUsers = userMapper.countTotalUsers();
+        
+        // 设置缓存，过期时间1小时
+        redisUtil.set(cacheKey, totalUsers, 1, TimeUnit.HOURS);
+        
+        return totalUsers;
+    }
+    
+    @Override
+    public long getTodayNewUsers() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:user:today";
+        Long todayUsers = redisUtil.get(cacheKey, Long.class);
+        if (todayUsers != null) {
+            return todayUsers;
+        }
+        
+        // 从数据库查询
+        todayUsers = userMapper.countTodayNewUsers();
+        
+        // 设置缓存，过期时间10分钟
+        redisUtil.set(cacheKey, todayUsers, 10, TimeUnit.MINUTES);
+        
+        return todayUsers;
+    }
+    
+    @Override
+    public long getYesterdayNewUsers() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:user:yesterday";
+        Long yesterdayUsers = redisUtil.get(cacheKey, Long.class);
+        if (yesterdayUsers != null) {
+            return yesterdayUsers;
+        }
+        
+        // 从数据库查询
+        yesterdayUsers = userMapper.countYesterdayNewUsers();
+        
+        // 设置缓存，过期时间10分钟
+        redisUtil.set(cacheKey, yesterdayUsers, 10, TimeUnit.MINUTES);
+        
+        return yesterdayUsers;
+    }
 
     @Override
     public boolean isNicknameExists(String nickname) {

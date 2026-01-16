@@ -33,7 +33,7 @@ spring:
   
   # RabbitMQ 配置
   rabbitmq:
-    host: localhost
+    host: 172.26.16.229 # 生产环境应使用内网IP
     port: 5672
     username: guest
     password: guest
@@ -148,7 +148,7 @@ logging:
 # Minio 配置
 minio:
   # Minio 服务端点
-  endpoint: http://localhost:9000
+  endpoint: http://172.26.16.229:9000 # 生产环境应使用内网IP
   # 访问密钥
   access-key: minioadmin
   # 秘密密钥

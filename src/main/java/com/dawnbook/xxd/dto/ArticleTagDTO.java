@@ -51,7 +51,7 @@ public class ArticleTagDTO {
     /**
      * 文章状态 0-草稿 1-审核中 2-已发布 3-已下架 4-回收站
      */
-    private Integer articleStatus;
+    private Integer status;
 
     /**
      * 是否置顶 0-不置顶 1-置顶

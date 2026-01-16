@@ -310,7 +310,61 @@ public class CommentServiceImpl implements CommentService {
     public long getCommentCount(CommentQueryDTO commentQueryDTO) {
         return commentMapper.countByAdmin(commentQueryDTO, DawnConstant.ALL);
     }
-
+    
+    @Override
+    public long getTotalComments() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:comment:total";
+        Long totalCount = redisUtil.get(cacheKey, Long.class);
+        if (totalCount != null) {
+            return totalCount;
+        }
+        
+        // 从数据库查询
+        totalCount = commentMapper.countTotalComments();
+        
+        // 设置缓存，过期时间1小时
+        redisUtil.set(cacheKey, totalCount, 1, TimeUnit.HOURS);
+        
+        return totalCount;
+    }
+    
+    @Override
+    public long getTodayNewComments() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:comment:today";
+        Long todayCount = redisUtil.get(cacheKey, Long.class);
+        if (todayCount != null) {
+            return todayCount;
+        }
+        
+        // 从数据库查询
+        todayCount = commentMapper.countTodayNewComments();
+        
+        // 设置缓存，过期时间10分钟
+        redisUtil.set(cacheKey, todayCount, 10, TimeUnit.MINUTES);
+        
+        return todayCount;
+    }
+    
+    @Override
+    public long getYesterdayNewComments() {
+        // 尝试从缓存获取
+        String cacheKey = "admin:comment:yesterday";
+        Long yesterdayCount = redisUtil.get(cacheKey, Long.class);
+        if (yesterdayCount != null) {
+            return yesterdayCount;
+        }
+        
+        // 从数据库查询
+        yesterdayCount = commentMapper.countYesterdayNewComments();
+        
+        // 设置缓存，过期时间10分钟
+        redisUtil.set(cacheKey, yesterdayCount, 10, TimeUnit.MINUTES);
+        
+        return yesterdayCount;
+    }
+    
     @Override
     public boolean approveComment(Long id, int status) {
         Comment comment = new Comment();
