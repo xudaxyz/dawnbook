@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dawnbook.xxd.mapper.ReportMapper">
+    <resultMap id="articleReportMap" type="com.dawnbook.xxd.entity.model.ArticleReport">
+        <id column="id" property="id"/>
+        <result column="article_id" property="articleId"/>
+        <result column="reporter_id" property="reporterId"/>
+        <result column="report_reason" property="reportReason"/>
+        <result column="report_description" property="reportDescription"/>
+        <result column="status" property="status"/>
+        <result column="handle_result" property="handleResult"/>
+        <result column="handler_id" property="handlerId"/>
+        <result column="deleted" property="deleted"/>
+        <result column="report_time" property="reportTime"/>
+        <result column="handle_time" property="handleTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id
+        , article_id, reporter_id, report_reason, report_description, status, handle_result,
+              handler_id, deleted, report_time, handle_time, create_time, update_time
+    </sql>
+
+    <resultMap id="articleReportVOMap" type="com.dawnbook.xxd.vo.ArticleReportVO">
+        <id column="id" property="id"/>
+        <result column="article_id" property="articleId"/>
+        <result column="article_title" property="articleTitle"/>
+        <result column="reporter_id" property="reporterId"/>
+        <result column="reporter_name" property="reporterName"/>
+        <result column="report_reason" property="reportReason"/>
+        <result column="report_description" property="reportDescription"/>
+        <result column="status" property="status"/>
+        <result column="handle_result" property="handleResult"/>
+        <result column="handler_id" property="handlerId"/>
+        <result column="handler_name" property="handlerName"/>
+        <result column="report_time" property="reportTime"/>
+        <result column="handle_time" property="handleTime"/>
+    </resultMap>
+
+    <select id="selectReportList" parameterType="com.dawnbook.xxd.dto.admin.ReportQueryDTO" resultMap="articleReportVOMap">
+        SELECT
+        r.id,
+        r.article_id,
+        a.title AS article_title,
+        r.reporter_id,
+        u1.nickname AS reporter_name,
+        r.report_reason,
+        r.report_description,
+        r.status,
+        r.handle_result,
+        r.handler_id,
+        u2.nickname AS handler_name,
+        r.report_time,
+        r.handle_time
+        FROM article_report r
+        LEFT JOIN article a ON r.article_id = a.id
+        LEFT JOIN user u1 ON r.reporter_id = u1.id
+        LEFT JOIN user u2 ON r.handler_id = u2.id
+        <where>
+            r.deleted = 1
+            <if test="query.articleTitle != null and query.articleTitle != ''">
+                AND a.title LIKE CONCAT('%', #{query.articleTitle}, '%')
+            </if>
+            <if test="query.reporterName != null and query.reporterName != ''">
+                AND ( u1.username LIKE CONCAT('%', #{query.reporterName}, '%')
+                OR u1.nickname LIKE CONCAT('%', #{query.reporterName}, '%') )
+            </if>
+            <if test="query.reportReason != null">
+                AND r.report_reason = #{query.reportReason}
+            </if>
+            <if test="query.status != null">
+                AND r.status = #{query.status}
+            </if>
+            <if test="query.startTime != null and query.endTime != null">
+                AND r.report_time &gt;= #{query.startTime} AND r.report_time &lt;= #{query.endTime}
+            </if>
+        </where>
+        ORDER BY r.report_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectReportById" parameterType="java.lang.Long" resultMap="articleReportVOMap">
+        SELECT
+        r.id,
+        r.article_id,
+        a.title AS article_title,
+        r.reporter_id,
+        u1.nickname AS reporter_name,
+        r.report_reason,
+        r.report_description,
+        r.status,
+        r.handle_result,
+        r.handler_id,
+        u2.nickname AS handler_name,
+        r.report_time,
+        r.handle_time
+        FROM article_report r
+        LEFT JOIN article a ON r.article_id = a.id
+        LEFT JOIN user u1 ON r.reporter_id = u1.id
+        LEFT JOIN user u2 ON r.handler_id = u2.id
+        WHERE r.id = #{id}
+    </select>
+
+    <update id="updateReportStatus" parameterType="com.dawnbook.xxd.entity.model.ArticleReport">
+        UPDATE article_report
+        SET status        = #{status},
+            handle_result = #{handleResult},
+            handler_id    = #{handlerId},
+            handle_time   = #{handleTime}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteReportById" parameterType="java.lang.Long">
+        DELETE
+        FROM article_report
+        WHERE id = #{id}
+    </delete>
+
+    <update id="batchUpdateReportStatus">
+        UPDATE article_report
+        SET
+        status = #{status},
+        handle_result = #{handleResult},
+        handler_id = #{handlerId},
+        handle_time = #{handleTime}
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <delete id="batchDeleteReports" parameterType="java.util.List">
+        DELETE FROM article_report WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="countReports" parameterType="com.dawnbook.xxd.dto.admin.ReportQueryDTO" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM article_report r
+        LEFT JOIN article a ON r.article_id = a.id
+        LEFT JOIN user u1 ON r.reporter_id = u1.id
+        LEFT JOIN user u2 ON r.handler_id = u2.id
+        <where>
+            r.deleted = 1
+            <if test="query.articleTitle != null and query.articleTitle != ''">
+                AND a.title LIKE CONCAT('%', #{query.articleTitle}, '%')
+            </if>
+            <if test="query.reporterName != null and query.reporterName != ''">
+                AND ( u1.username LIKE CONCAT('%', #{query.reporterName}, '%')
+                OR u1.nickname LIKE CONCAT('%', #{query.reporterName}, '%') )
+            </if>
+            <if test="query.reportReason != null">
+                AND r.report_reason = #{query.reportReason}
+            </if>
+            <if test="query.status != null">
+                AND r.status = #{query.status}
+            </if>
+            <if test="query.startTime != null and query.endTime != null">
+                AND r.report_time &gt;= #{query.startTime} AND r.report_time &lt;= #{query.endTime}
+            </if>
+        </where>
+    </select>
+</mapper>

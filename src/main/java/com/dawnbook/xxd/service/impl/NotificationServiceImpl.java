@@ -1,6 +1,6 @@
 package com.dawnbook.xxd.service.impl;
 
-import com.dawnbook.xxd.constant.DawnConstant;
+import com.dawnbook.xxd.dto.NotificationMessageDTO;
 import com.dawnbook.xxd.entity.model.Notification;
 import com.dawnbook.xxd.mapper.NotificationMapper;
 import com.dawnbook.xxd.service.NotificationService;
@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -19,23 +18,20 @@ import java.util.List;
 public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationMapper notificationMapper;
+    private final NotificationProducer notificationProducer;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void sendNotification(Long receiverId, Long senderId, Integer messageType, Long relatedId, String title, String content) {
-        Notification notification = new Notification();
-        notification.setReceiverId(receiverId);
-        notification.setSenderId(senderId);
-        notification.setMessageType(messageType);
-        notification.setRelatedId(relatedId);
-        notification.setTitle(title);
-        notification.setContent(content);
-        notification.setStatus(DawnConstant.ENABLED);
-        notification.setDeleted(DawnConstant.NOT_DELETED);
-        notification.setCreateTime(LocalDateTime.now());
-        notification.setUpdateTime(LocalDateTime.now());
-
-        notificationMapper.insert(notification);
+        // 创建通知消息DTO并发送到RabbitMQ队列
+        NotificationMessageDTO messageDTO = new NotificationMessageDTO();
+        messageDTO.setReceiverId(receiverId);
+        messageDTO.setSenderId(senderId);
+        messageDTO.setMessageType(messageType);
+        messageDTO.setRelatedId(relatedId);
+        messageDTO.setTitle(title);
+        messageDTO.setContent(content);
+        
+        notificationProducer.sendNotification(messageDTO);
     }
 
     @Override

@@ -9,6 +9,7 @@ import com.dawnbook.xxd.constant.UserRoleConstant;
 import com.dawnbook.xxd.dto.PasswordUpdateDTO;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
+import com.dawnbook.xxd.service.FileUrlService;
 import com.dawnbook.xxd.service.UserFollowService;
 import com.dawnbook.xxd.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -30,36 +31,36 @@ public class UserController {
 
     private final UserService userService;
     private final UserFollowService userFollowService;
+    private final FileUrlService fileUrlService;
 
     /**
-     * 根据ID获取用户信息
+     * 根据ID获取用户公开信息
      *
-     * @param id          用户ID
-     * @param currentUser 当前登录用户
-     * @return 用户信息
+     * @param id 用户ID
+     * @return 用户公开信息
      */
     @GetMapping("/{id}")
-    @RequireAuth
-    public Result<User> getUserById(@PathVariable Long id, @CurrentUser User currentUser) {
-        // 检查权限: 用户只能查看自己的信息, 管理员可以查看所有用户
-        if (currentUser.getId().equals(id) || UserRoleConstant.ADMIN.equals(currentUser.getRole())) {
-            User user = userService.getUserById(id);
-            if (user != null) {
-                // 安全处理: 不返回密码等敏感信息
-                user.setPassword(null);
-                return Result.success(user);
-            } else {
-                return Result.error(ResponseCode.USER_NOT_FOUND);
-            }
+    public Result<User> getUserById(@PathVariable Long id) {
+        User user = userService.getUserById(id);
+        if (user != null) {
+            // 确保用户头像URL是完整URL
+            fileUrlService.ensureUserAvatarIsFullUrl(user);
+            user.setPassword(null);
+            user.setLastLoginIp(null);
+            user.setLastLoginTime(null);
+            user.setRegisterTime(null);
+            user.setPhone(null);
+            return Result.success(user);
+        } else {
+            return Result.error(ResponseCode.USER_NOT_FOUND);
         }
-        return Result.error(ResponseCode.FORBIDDEN);
     }
 
     /**
-     * 获取当前登录用户信息
+     * 获取当前登录用户的完整信息
      *
      * @param currentUser 当前登录用户
-     * @return 用户信息
+     * @return 用户完整信息
      */
     @GetMapping("/me")
     @RequireAuth

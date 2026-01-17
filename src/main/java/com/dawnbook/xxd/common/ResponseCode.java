@@ -169,6 +169,7 @@ public enum ResponseCode {
     // 举报相关错误
     REPORT_SUCCESS("举报提交成功, 我们会尽快处理"),
     REPORT_FAILED("举报失败, 请稍后再试"),
+    REPORTS_NOT_FOUND("举报列表为空")
 
 
     ;

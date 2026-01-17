@@ -14,6 +14,7 @@ import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleMapper;
 import com.dawnbook.xxd.mapper.UserMapper;
 import com.dawnbook.xxd.service.*;
+import com.dawnbook.xxd.constant.NotificationType;
 import com.dawnbook.xxd.util.RedisUtil;
 import com.dawnbook.xxd.vo.*;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final UserService userService;
     private final FileUrlService fileUrlService;
     private final ArticleTagService articleTagService;
+    private final NotificationService notificationService;
 
     private final RedisUtil redisUtil;
 
@@ -813,6 +815,16 @@ public class ArticleServiceImpl implements ArticleService {
         // 清除相关缓存
         clearArticleCache(articleId, existingArticle.getUserId());
 
+        // 发送审核通过通知
+        notificationService.sendNotification(
+                existingArticle.getUserId(), // 接收者ID(文章作者)
+                0L, // 发送者ID(系统消息, 用0表示)
+                NotificationType.SYSTEM, // 通知类型：系统通知
+                articleId, // 相关对象ID(文章ID)
+                "文章审核通过通知", // 通知标题
+                String.format("您的文章《%s》审核通过了!", existingArticle.getTitle()) // 个性化通知内容
+        );
+
         return true;
     }
 
@@ -881,6 +893,16 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 清除相关缓存
         clearArticleCache(articleId, existingArticle.getUserId());
+
+        // 发送审核拒绝通知
+        notificationService.sendNotification(
+                existingArticle.getUserId(), // 接收者ID(文章作者)
+                0L, // 发送者ID(系统消息, 用0表示)
+                NotificationType.SYSTEM, // 通知类型：系统通知
+                articleId, // 相关对象ID(文章ID)
+                "文章审核不通过通知", // 通知标题
+                String.format("您的文章《%s》审核不通过, 原因: %s", existingArticle.getTitle(), reason) // 个性化通知内容
+        );
 
         return true;
     }

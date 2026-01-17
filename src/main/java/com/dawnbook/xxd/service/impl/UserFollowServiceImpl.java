@@ -1,10 +1,12 @@
 package com.dawnbook.xxd.service.impl;
 
 import com.dawnbook.xxd.constant.DawnConstant;
+import com.dawnbook.xxd.constant.NotificationType;
 import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.entity.model.UserFollow;
 import com.dawnbook.xxd.mapper.UserFollowMapper;
 import com.dawnbook.xxd.mapper.UserMapper;
+import com.dawnbook.xxd.service.NotificationService;
 import com.dawnbook.xxd.service.UserFollowService;
 import com.dawnbook.xxd.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class UserFollowServiceImpl implements UserFollowService {
     private final UserFollowMapper userFollowMapper;
     private final UserMapper userMapper;
     private final RedisUtil redisUtil;
+    private final NotificationService notificationService;
 
     public static final String USER_ID_KEY = "user:id:";
 
@@ -54,6 +57,18 @@ public class UserFollowServiceImpl implements UserFollowService {
             // 更新成功后清除缓存
             redisUtil.delete(USER_ID_KEY + followerId);
             redisUtil.delete(USER_ID_KEY + followingId);
+            
+            // 发送关注通知（如果关注者不是被关注者自己）
+            if (!followerId.equals(followingId)) {
+                notificationService.sendNotification(
+                        followingId, // 接收者ID（被关注者）
+                        followerId, // 发送者ID（关注者）
+                        NotificationType.FOLLOW, // 通知类型：关注
+                        followerId, // 相关对象ID（关注者ID）
+                        "用户关注通知", // 通知标题
+                        "您被新用户关注了！" // 通知内容
+                );
+            }
         }
     }
 

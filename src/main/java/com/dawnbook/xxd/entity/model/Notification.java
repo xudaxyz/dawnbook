@@ -52,4 +52,12 @@ public class Notification extends BaseEntity implements Serializable {
      */
     private Integer status;
 
-}
+    /**
+     * 获取通知是否已读
+     * @return true-已读, false-未读
+     */
+    public boolean getIsRead() {
+        return status != null && status.equals(1);
+    }
+
+} 

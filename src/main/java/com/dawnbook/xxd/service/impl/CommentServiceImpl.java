@@ -3,14 +3,18 @@ package com.dawnbook.xxd.service.impl;
 import com.dawnbook.xxd.common.ResponseCode;
 import com.dawnbook.xxd.constant.CommentStatus;
 import com.dawnbook.xxd.constant.DawnConstant;
+import com.dawnbook.xxd.constant.NotificationType;
 import com.dawnbook.xxd.dto.admin.CommentQueryDTO;
 import com.dawnbook.xxd.entity.model.Article;
 import com.dawnbook.xxd.entity.model.Comment;
+import com.dawnbook.xxd.entity.model.User;
 import com.dawnbook.xxd.exception.BusinessException;
 import com.dawnbook.xxd.mapper.ArticleMapper;
 import com.dawnbook.xxd.mapper.CommentMapper;
 import com.dawnbook.xxd.service.CommentService;
 import com.dawnbook.xxd.service.FileUrlService;
+import com.dawnbook.xxd.service.NotificationService;
+import com.dawnbook.xxd.service.UserService;
 import com.dawnbook.xxd.util.RedisUtil;
 import com.dawnbook.xxd.vo.ArticleCommentVO;
 import com.dawnbook.xxd.vo.CommentUserVO;
@@ -43,6 +47,8 @@ public class CommentServiceImpl implements CommentService {
     private final RedisUtil redisUtil;
     private final FileUrlService fileUrlService;
     private final ArticleMapper articleMapper;
+    private final NotificationService notificationService;
+    private final UserService userService;
 
 
     @Override
@@ -164,6 +170,46 @@ public class CommentServiceImpl implements CommentService {
             articleMapper.updateCommentCount(comment.getArticleId(), 1);
             // 删除文章评论列表缓存, 确保数据一致性
             clearArticleCommentCache(comment.getArticleId());
+            
+            // 发送评论通知
+            Long articleId = comment.getArticleId();
+            Long userId = comment.getUserId();
+            Long parentId = comment.getParentId();
+            
+            // 获取文章信息
+            Article article = articleMapper.selectById(articleId);
+            if (article != null) {
+                // 获取评论者信息
+                User commenter = userService.getUserById(userId);
+                String commenterName = commenter != null ? commenter.getNickname() : "用户";
+                
+                // 1. 向文章作者发送通知(如果评论者不是作者自己)
+                if (!userId.equals(article.getUserId())) {
+                    notificationService.sendNotification(
+                            article.getUserId(), // 接收者ID(文章作者)
+                            userId, // 发送者ID(评论用户)
+                            NotificationType.COMMENT, // 通知类型：评论
+                            articleId, // 相关对象ID(文章ID)
+                            "文章评论通知", // 通知标题
+                            String.format("您的文章《%s》收到了%s的新评论!", article.getTitle(), commenterName) // 个性化通知内容
+                    );
+                }
+                
+                // 2. 如果是回复评论,向被回复的评论作者发送通知
+                if (parentId != null && parentId > 0) {
+                    Comment parentComment = commentMapper.selectById(parentId);
+                    if (parentComment != null && !userId.equals(parentComment.getUserId())) {
+                        notificationService.sendNotification(
+                                parentComment.getUserId(), // 接收者ID(被回复的评论作者)
+                                userId, // 发送者ID(评论用户)
+                                NotificationType.COMMENT, // 通知类型：评论
+                                parentId, // 相关对象ID(被回复的评论ID)
+                                "评论回复通知", // 通知标题
+                                String.format("您在文章《%s》中的评论收到了%s的回复!", article.getTitle(), commenterName) // 个性化通知内容
+                        );
+                    }
+                }
+            }
         }
 
         return result;
@@ -323,7 +369,7 @@ public class CommentServiceImpl implements CommentService {
         // 从数据库查询
         totalCount = commentMapper.countTotalComments();
         
-        // 设置缓存，过期时间1小时
+        // 设置缓存,过期时间1小时
         redisUtil.set(cacheKey, totalCount, 1, TimeUnit.HOURS);
         
         return totalCount;
@@ -341,7 +387,7 @@ public class CommentServiceImpl implements CommentService {
         // 从数据库查询
         todayCount = commentMapper.countTodayNewComments();
         
-        // 设置缓存，过期时间10分钟
+        // 设置缓存,过期时间10分钟
         redisUtil.set(cacheKey, todayCount, 10, TimeUnit.MINUTES);
         
         return todayCount;
@@ -359,7 +405,7 @@ public class CommentServiceImpl implements CommentService {
         // 从数据库查询
         yesterdayCount = commentMapper.countYesterdayNewComments();
         
-        // 设置缓存，过期时间10分钟
+        // 设置缓存,过期时间10分钟
         redisUtil.set(cacheKey, yesterdayCount, 10, TimeUnit.MINUTES);
         
         return yesterdayCount;
