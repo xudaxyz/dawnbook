@@ -34,7 +34,7 @@ public class AdminReportController {
      */
     @GetMapping
     public Result<?> getReportList(ReportQueryDTO queryDTO) {
-        log.info("获取举报列表，查询条件：{}", queryDTO);
+        log.info("获取举报列表, 查询条件：{}", queryDTO);
         PageResult<ArticleReportVO> reportList = reportService.getReportList(queryDTO);
         if (reportList != null) {
             return Result.success(reportList);
@@ -51,7 +51,7 @@ public class AdminReportController {
      */
     @GetMapping("/{id}")
     public Result<ArticleReportVO> getReportDetail(@PathVariable Long id) {
-        log.info("获取举报详情，举报ID：{}", id);
+        log.info("获取举报详情, 举报ID：{}", id);
         return Result.success(reportService.getReportDetail(id));
     }
 
@@ -63,7 +63,7 @@ public class AdminReportController {
      */
     @PutMapping("/handle")
     public Result<Boolean> handleReport(@RequestBody ArticleReport articleReport) {
-        log.info("处理举报，处理信息：{}", articleReport);
+        log.info("处理举报, 处理信息：{}", articleReport);
         Boolean result = reportService.handleReport(articleReport);
         return Result.success(result);
     }

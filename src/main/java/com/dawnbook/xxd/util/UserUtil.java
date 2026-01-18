@@ -67,13 +67,13 @@ public class UserUtil {
                 return Optional.empty();
             }
             
-            // 检查是否为UserDetailsImpl类型（普通登录）
+            // 检查是否为UserDetailsImpl类型 (普通登录) 
             if (authentication.getPrincipal() instanceof UserDetailsImpl userDetails) {
                 log.debug("Found user details from UserDetailsImpl: {}", userDetails.getUsername());
                 return Optional.of(userDetails);
             }
             
-            // 检查是否为JwtAuthenticationToken类型（OAuth2 JWT认证）
+            // 检查是否为JwtAuthenticationToken类型 (OAuth2 JWT认证) 
             if (authentication instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwtAuthToken) {
                 log.debug("Found JwtAuthenticationToken, extracting user details");
                 
@@ -92,7 +92,7 @@ public class UserUtil {
                     return Optional.empty();
                 }
                 
-                // 创建UserDetailsImpl对象（权限由构造器内部处理）
+                // 创建UserDetailsImpl对象 (权限由构造器内部处理) 
                 UserDetailsImpl userDetails = new UserDetailsImpl(user);
                 log.debug("Created UserDetailsImpl from JWT: {}", userDetails.getUsername());
                 return Optional.of(userDetails);

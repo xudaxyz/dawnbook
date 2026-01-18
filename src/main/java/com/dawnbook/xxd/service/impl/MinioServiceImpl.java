@@ -285,7 +285,7 @@ public class MinioServiceImpl implements MinioService {
             String objectPath = path.substring(bucketIndex + bucketPrefix.length());
 
             if (objectPath.isEmpty()) {
-                throw new IllegalArgumentException("对象路径为空，URL 格式不正确: " + filePath);
+                throw new IllegalArgumentException("对象路径为空, URL 格式不正确: " + filePath);
             }
 
             return objectPath;

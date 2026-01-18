@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * 通知结果VO，包含分页信息和未读通知数量
+ * 通知结果VO, 包含分页信息和未读通知数量
  */
 @Data
 @NoArgsConstructor

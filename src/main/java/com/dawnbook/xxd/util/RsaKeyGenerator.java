@@ -8,7 +8,7 @@ import java.util.Base64;
 
 /**
  * RSA密钥对生成器
- * 用于生成固定的RSA密钥对，用于JWT签名和验证
+ * 用于生成固定的RSA密钥对, 用于JWT签名和验证
  */
 public class RsaKeyGenerator {
 

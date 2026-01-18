@@ -53,4 +53,43 @@
         FROM article_report
         WHERE article_id = #{articleId} AND deleted = 1
     </select>
+
+    <!-- 根据文章ID和举报人ID查询举报数量 -->
+    <select id="countByArticleIdAndReporterId" resultType="int">
+        SELECT COUNT(1)
+        FROM article_report
+        WHERE article_id = #{articleId} AND reporter_id = #{reporterId} AND deleted = 1
+    </select>
+
+    <!-- 定义举报VO的结果映射 -->
+    <resultMap id="ArticleReportVOResultMap" type="com.dawnbook.xxd.vo.ArticleReportVO">
+        <id column="id" property="id" />
+        <result column="article_id" property="articleId" />
+        <result column="article_title" property="articleTitle" />
+        <result column="reporter_id" property="reporterId" />
+        <result column="report_reason" property="reportReason" />
+        <result column="report_description" property="reportDescription" />
+        <result column="status" property="status" />
+        <result column="handle_result" property="handleResult" />
+        <result column="handler_id" property="handlerId" />
+        <result column="report_time" property="reportTime" />
+        <result column="handle_time" property="handleTime" />
+    </resultMap>
+
+    <!-- 获取用户举报历史记录 -->
+    <select id="selectUserReportHistory" resultMap="ArticleReportVOResultMap">
+        SELECT ar.*, a.title as article_title
+        FROM article_report ar
+        LEFT JOIN article a ON ar.article_id = a.id AND a.deleted = 1
+        WHERE ar.reporter_id = #{reporterId} AND ar.deleted = 1
+        ORDER BY ar.create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 获取用户举报历史记录总数 -->
+    <select id="countUserReportHistory" resultType="int">
+        SELECT COUNT(1)
+        FROM article_report
+        WHERE reporter_id = #{reporterId} AND deleted = 1
+    </select>
 </mapper>

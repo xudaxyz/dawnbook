@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 /**
- * 通知消费者，用于从RabbitMQ队列接收通知并保存到数据库
+ * 通知消费者, 用于从RabbitMQ队列接收通知并保存到数据库
  */
 @Slf4j
 @Service

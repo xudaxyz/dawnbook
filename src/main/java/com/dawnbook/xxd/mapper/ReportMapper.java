@@ -76,4 +76,12 @@ public interface ReportMapper {
      * @return 举报数量
      */
     long countReports(@Param("query") ReportQueryDTO queryDTO);
+
+    /**
+     * 获取举报实体
+     *
+     * @param id 举报ID
+     * @return 举报实体
+     */
+    ArticleReport getArticleReportById(Long id);
 }

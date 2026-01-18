@@ -152,7 +152,7 @@ public class PageResult<T> {
         }
 
         if (navigatePageNums >= pages) {
-            // 如果总页数小于等于导航页码数量，则显示所有页码
+            // 如果总页数小于等于导航页码数量, 则显示所有页码
             for (int i = 1; i <= pages; i++) {
                 navigatePages.add(i);
             }

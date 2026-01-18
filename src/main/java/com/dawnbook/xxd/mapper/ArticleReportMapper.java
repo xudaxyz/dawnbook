@@ -1,7 +1,9 @@
 package com.dawnbook.xxd.mapper;
 
 import com.dawnbook.xxd.entity.model.ArticleReport;
+import com.dawnbook.xxd.vo.ArticleReportVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -51,4 +53,31 @@ public interface ArticleReportMapper {
      * @return 举报数量
      */
     int countByArticleId(Long articleId);
+
+    /**
+     * 检查用户是否已举报过该文章
+     *
+     * @param articleId 文章ID
+     * @param reporterId 举报人ID
+     * @return 举报记录数
+     */
+    int countByArticleIdAndReporterId(Long articleId, Long reporterId);
+
+    /**
+     * 获取用户举报历史记录
+     *
+     * @param reporterId 举报人ID
+     * @param offset 偏移量
+     * @param limit 每页条数
+     * @return 举报记录列表
+     */
+    List<ArticleReportVO> selectUserReportHistory(@Param("reporterId") Long reporterId, @Param("offset") int offset, @Param("limit") int limit);
+
+    /**
+     * 获取用户举报历史记录总数
+     *
+     * @param reporterId 举报人ID
+     * @return 举报记录总数
+     */
+    int countUserReportHistory(@Param("reporterId") Long reporterId);
 }

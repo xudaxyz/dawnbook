@@ -10,7 +10,7 @@ public class UnauthorizedException extends RuntimeException {
     private static final long serialVersionUID = 1L;
     
     public UnauthorizedException() {
-        super("未授权访问");
+        super();
     }
     
     public UnauthorizedException(String message) {

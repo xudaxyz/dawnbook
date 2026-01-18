@@ -35,4 +35,6 @@ public class DashboardStatsVO {
     private Long likeTotalCount;
     private Long likeTodayCount;
     private Double likeGrowthRate;
+    
+
 }

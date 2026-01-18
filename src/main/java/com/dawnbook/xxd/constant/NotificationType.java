@@ -25,4 +25,8 @@ public class NotificationType {
      * 消息通知类型-收藏通知
      */
     public static final Integer COLLECT = 5;
+    /**
+     * 消息通知类型-举报处理通知
+     */
+    public static final Integer REPORT_HANDLE = 6;
 }

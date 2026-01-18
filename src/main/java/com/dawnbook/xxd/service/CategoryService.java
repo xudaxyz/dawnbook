@@ -65,7 +65,7 @@ public interface CategoryService {
     /**
      * 更新分类的文章数量
      * @param id 分类ID
-     * @param increment 增量（正数或负数）
+     * @param increment 增量 (正数或负数) 
      * @return 更新结果
      */
     boolean updateArticleCount(Long id, Integer increment);

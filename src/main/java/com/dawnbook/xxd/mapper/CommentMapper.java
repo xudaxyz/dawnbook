@@ -31,7 +31,7 @@ public interface CommentMapper {
     List<Comment> selectByArticleId(Long articleId);
 
     /**
-     * 分页根据文章ID查询评论列表，包含用户信息
+     * 分页根据文章ID查询评论列表, 包含用户信息
      *
      * @param articleId 文章ID
      * @param offset 偏移量

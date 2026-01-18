@@ -54,7 +54,7 @@ public class ArticleManageVO {
      */
     private Integer shareCount;
     /**
-     * 置顶状态: 0-未置顶，1-已置顶
+     * 置顶状态: 0-未置顶, 1-已置顶
      */
     private Integer top;
     /**

@@ -233,16 +233,24 @@ CREATE TABLE `article_report`
     `reporter_id`        BIGINT(20) NOT NULL COMMENT '举报人ID',
     `report_reason`      TINYINT(1) NOT NULL COMMENT '举报原因(0:违规内容, 1:广告垃圾, 2:政治敏感, 3:其他)',
     `report_description` VARCHAR(500)      DEFAULT NULL COMMENT '举报描述',
+    `report_time`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '举报时间',
     `status`             TINYINT(1) NOT NULL DEFAULT 0 COMMENT '处理状态(0:待处理, 1:已处理, 2:已忽略)',
     `handler_id`         BIGINT(20) DEFAULT NULL COMMENT '处理人ID',
     `handle_result`      VARCHAR(500)      DEFAULT NULL COMMENT '处理结果',
+    `handle_time`        DATETIME NULL DEFAULT CURRENT_TIMESTAMP COMMENT '处理时间',
     `deleted`            TINYINT(1) DEFAULT 1 COMMENT '删除状态(0:已删除, 1:未删除)',
     `create_time`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `update_time`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+    `update_time`        DATETIME NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
     KEY                  `idx_article_report_article_id` (`article_id`),
     KEY                  `idx_article_report_reporter_id` (`reporter_id`),
-    KEY                  `idx_article_report_status` (`status`)
+    KEY                  `idx_article_report_status` (`status`),
+    KEY                  `idx_article_report_report_time` (`report_time`),
+    KEY                  `idx_article_report_report_reason` (`report_reason`),
+    UNIQUE KEY           `uk_article_reporter_deleted` (`article_id`, `reporter_id`, `deleted`),
+    KEY                  `idx_article_report_status_time` (`status`, `report_time`),
+    KEY                  `idx_article_report_deleted_status` (`deleted`, `status`),
+    KEY                  `idx_article_report_deleted_reason` (`deleted`, `report_reason`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COMMENT='文章举报表';
 
 -- 文章转发表
@@ -272,7 +280,6 @@ CREATE TABLE `notification`
     `title`        VARCHAR(100)  NOT NULL COMMENT '通知标题',
     `content`      VARCHAR(1000) NOT NULL COMMENT '通知内容',
     `related_id`   BIGINT(20) DEFAULT NULL COMMENT '关联ID(如文章ID、评论ID等)',
-    `sender_name`  VARCHAR(50)   NOT NULL COMMENT '发送者名称',
     `status`       TINYINT(1) DEFAULT 0 COMMENT '消息状态(0:未读, 1:已读)',
     `deleted`      TINYINT(1) DEFAULT 1 COMMENT '删除状态(0:已删除, 1:未删除)',
     `create_time`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

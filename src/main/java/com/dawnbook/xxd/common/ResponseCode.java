@@ -30,7 +30,7 @@ public enum ResponseCode {
     DATA_VALIDATION_ERROR("数据验证失败"),
     INVALID_TOKEN("无效的token"),
     MISSING_TOKEN("缺少token"),
-    CAPTCHA_ERROR("验证码错误"),
+    CAPTCHA_ERROR("验证码错误,请刷新验证码"),
     ILLEGAL_ARGUMENT("非法参数"),
     WRONG_ARGUMENT("参数错误"),
     STATUS_INVALID("状态参数错误"),
@@ -181,7 +181,7 @@ public enum ResponseCode {
     }
 
     /**
-     * 直接使用String替换，避免MessageFormat的单引号问题
+     * 直接使用String替换, 避免MessageFormat的单引号问题
      * 示例: TAG_EXISTED.format("Vue") -> "标签 'Vue' 已存在"
      */
     public String format(String message, Object... args) {

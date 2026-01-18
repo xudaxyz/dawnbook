@@ -6,7 +6,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 通知消息DTO，用于RabbitMQ消息传递
+ * 通知消息DTO, 用于RabbitMQ消息传递
  */
 @Data
 public class NotificationMessageDTO implements Serializable {

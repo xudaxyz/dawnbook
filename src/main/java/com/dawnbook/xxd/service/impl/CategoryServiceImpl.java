@@ -34,7 +34,7 @@ public class CategoryServiceImpl implements CategoryService {
         if (category != null) {
             return category;
         }
-        // 缓存不存在，从数据库查询
+        // 缓存不存在, 从数据库查询
         category = categoryMapper.selectById(id);
         // 将查询到的数据放入缓存
         if (category != null) {
@@ -69,7 +69,7 @@ public class CategoryServiceImpl implements CategoryService {
         if (categories != null) {
             return categories;
         }
-        // 缓存不存在，从数据库查询
+        // 缓存不存在, 从数据库查询
         categories = categoryMapper.selectByParentId(parentId);
         // 将查询到的数据放入缓存
         if (categories != null) {
@@ -94,7 +94,7 @@ public class CategoryServiceImpl implements CategoryService {
             // 创建分类后清除相关缓存, 确保数据一致性
             redisUtil.delete("allCategories");
             redisUtil.delete("categoryCount");
-            // 如果是子分类，清除对应父分类的子分类缓存
+            // 如果是子分类, 清除对应父分类的子分类缓存
             if (category.getParentId() != null && category.getParentId() > 0) {
                 redisUtil.delete("subCategories:" + category.getParentId());
             }
@@ -115,7 +115,7 @@ public class CategoryServiceImpl implements CategoryService {
             redisUtil.delete("category:" + category.getId());
             // 清除该分类的子分类缓存
             redisUtil.delete("subCategories:" + category.getId());
-            // 如果是子分类，清除对应父分类的子分类缓存
+            // 如果是子分类, 清除对应父分类的子分类缓存
             if (category.getParentId() != null && category.getParentId() > 0) {
                 redisUtil.delete("subCategories:" + category.getParentId());
             }
@@ -151,10 +151,10 @@ public class CategoryServiceImpl implements CategoryService {
             redisUtil.delete("category:" + id);
             // 清除该分类的子分类缓存
             redisUtil.delete("subCategories:" + id);
-            // 获取分类信息，检查是否为子分类
+            // 获取分类信息, 检查是否为子分类
             Category category = categoryMapper.selectById(id);
             if (category != null && category.getParentId() != null && category.getParentId() > 0) {
-                // 如果是子分类，清除对应父分类的子分类缓存
+                // 如果是子分类, 清除对应父分类的子分类缓存
                 redisUtil.delete("subCategories:" + category.getParentId());
             }
             // 清除分页缓存
@@ -174,9 +174,9 @@ public class CategoryServiceImpl implements CategoryService {
         if (categories != null) {
             return categories;
         }
-        // 缓存不存在，从数据库查询
+        // 缓存不存在, 从数据库查询
         categories = categoryMapper.selectByPage(offset, pageSize);
-        // 将查询到的数据放入缓存，缓存时间1小时
+        // 将查询到的数据放入缓存, 缓存时间1小时
         if (categories != null) {
             redisUtil.set(key, categories, 1, TimeUnit.HOURS);
         }
@@ -192,9 +192,9 @@ public class CategoryServiceImpl implements CategoryService {
         if (count != null) {
             return count;
         }
-        // 缓存不存在，从数据库查询
+        // 缓存不存在, 从数据库查询
         count = categoryMapper.countAll();
-        // 将查询到的数据放入缓存，缓存时间1小时
+        // 将查询到的数据放入缓存, 缓存时间1小时
         redisUtil.set(key, count, 1, TimeUnit.HOURS);
         return count;
     }

@@ -216,12 +216,12 @@ public class ArticleServiceImpl implements ArticleService {
         // 设置用户ID
         queryDTO.setUserId(userId);
 
-        // 构建缓存键
-        String cacheKey = USER_ARTICLES_CACHE + userId + ":status" + queryDTO.getStatusList();
+        // 构建缓存键, 包含分页参数, 确保不同页码返回不同结果
+    String cacheKey = USER_ARTICLES_CACHE + userId + ":status:" + queryDTO.getStatusList() + ":page:" + queryDTO.getPageNum() + ":size:" + queryDTO.getPageSize();
 
-        if (queryDTO.getKeyword() != null && !queryDTO.getKeyword().isEmpty()) {
-            cacheKey += ":keyword" + queryDTO.getKeyword();
-        }
+    if (queryDTO.getKeyword() != null && !queryDTO.getKeyword().isEmpty()) {
+        cacheKey += ":keyword" + queryDTO.getKeyword();
+    }
 
         // 尝试从缓存获取
         PageResult<Article> cachedResult = redisUtil.get(cacheKey, new TypeReference<>() {
@@ -361,7 +361,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 从数据库查询
         todayCount = articleMapper.countTodayNewArticles();
 
-        // 设置缓存，过期时间10分钟
+        // 设置缓存, 过期时间10分钟
         redisUtil.set(cacheKey, todayCount, 10, TimeUnit.MINUTES);
 
         return todayCount;
@@ -379,7 +379,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 从数据库查询
         yesterdayCount = articleMapper.countYesterdayNewArticles();
 
-        // 设置缓存，过期时间10分钟
+        // 设置缓存, 过期时间10分钟
         redisUtil.set(cacheKey, yesterdayCount, 10, TimeUnit.MINUTES);
 
         return yesterdayCount;
@@ -397,7 +397,7 @@ public class ArticleServiceImpl implements ArticleService {
         // 从数据库查询
         totalCount = articleMapper.countTotalArticles();
 
-        // 设置缓存，过期时间1小时
+        // 设置缓存, 过期时间1小时
         redisUtil.set(cacheKey, totalCount, 1, TimeUnit.HOURS);
 
         return totalCount;
@@ -414,10 +414,10 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 从数据库查询
         totalLikes = articleMapper.countTotalLikes();
-        // 处理null值，返回0
+        // 处理null值, 返回0
         totalLikes = totalLikes == null ? 0L : totalLikes;
 
-        // 设置缓存，过期时间1小时
+        // 设置缓存, 过期时间1小时
         redisUtil.set(cacheKey, totalLikes, 1, TimeUnit.HOURS);
 
         return totalLikes;
@@ -434,10 +434,10 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 从数据库查询
         todayLikes = articleMapper.countTodayNewLikes();
-        // 处理null值，返回0
+        // 处理null值, 返回0
         todayLikes = todayLikes == null ? 0L : todayLikes;
 
-        // 设置缓存，过期时间10分钟
+        // 设置缓存, 过期时间10分钟
         redisUtil.set(cacheKey, todayLikes, 10, TimeUnit.MINUTES);
 
         return todayLikes;
@@ -454,10 +454,10 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 从数据库查询
         yesterdayLikes = articleMapper.countYesterdayNewLikes();
-        // 处理null值，返回0
+        // 处理null值, 返回0
         yesterdayLikes = yesterdayLikes == null ? 0L : yesterdayLikes;
 
-        // 设置缓存，过期时间10分钟
+        // 设置缓存, 过期时间10分钟
         redisUtil.set(cacheKey, yesterdayLikes, 10, TimeUnit.MINUTES);
 
         return yesterdayLikes;
@@ -920,6 +920,10 @@ public class ArticleServiceImpl implements ArticleService {
             cacheKey.append(queryDTO.getArticleType()).append(":");
         } else {
             cacheKey.append("all:");
+        }
+
+        if (queryDTO.getCategoryId() != null) {
+            cacheKey.append("category:").append(queryDTO.getCategoryId()).append(":");
         }
 
         if (queryDTO.getKeyword() != null) {

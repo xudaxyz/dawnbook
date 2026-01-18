@@ -50,7 +50,7 @@ public class UserServiceImpl implements UserService {
         String key = USER_ID_KEY + id;
         User user = redisUtil.get(key, User.class);
         if (user != null) {
-            // 从缓存获取后，动态生成新的预签名URL
+            // 从缓存获取后, 动态生成新的预签名URL
             fileUrlService.ensureUserAvatarIsFullUrl(user);
             return user;
         }
@@ -79,7 +79,7 @@ public class UserServiceImpl implements UserService {
         String key = USERNAME_KEY + username;
         User user = redisUtil.get(key, User.class);
         if (user != null) {
-            // 从缓存获取后，动态生成新的预签名URL
+            // 从缓存获取后, 动态生成新的预签名URL
             fileUrlService.ensureUserAvatarIsFullUrl(user);
             return user;
         }
@@ -104,18 +104,18 @@ public class UserServiceImpl implements UserService {
     /**
      * 复制用户对象用于缓存
      * <p>
-     * 该方法创建一个新的User对象，并将原始用户对象的属性值复制到新对象中
-     * 主要用于缓存场景，避免直接引用原始对象
+     * 该方法创建一个新的User对象, 并将原始用户对象的属性值复制到新对象中
+     * 主要用于缓存场景, 避免直接引用原始对象
      *
      * @param user 原始用户对象, 需要被复制的用户数据
      * @return 返回一个新的User对象, 包含原始用户的所有属性值
      */
     private User copyUserForCache(User user) {
-        // 检查输入参数是否为null，如果是则直接返回null
+        // 检查输入参数是否为null, 如果是则直接返回null
         if (user == null) {
             return null;
         }
-        // 创建新的User对象，用于存储复制的属性值
+        // 创建新的User对象, 用于存储复制的属性值
         User userForCache = new User();
         userForCache.setId(user.getId());
         userForCache.setUsername(user.getUsername());
@@ -481,7 +481,7 @@ public class UserServiceImpl implements UserService {
         // 从数据库查询
         totalUsers = userMapper.countTotalUsers();
         
-        // 设置缓存，过期时间1小时
+        // 设置缓存, 过期时间1小时
         redisUtil.set(cacheKey, totalUsers, 1, TimeUnit.HOURS);
         
         return totalUsers;
@@ -499,7 +499,7 @@ public class UserServiceImpl implements UserService {
         // 从数据库查询
         todayUsers = userMapper.countTodayNewUsers();
         
-        // 设置缓存，过期时间10分钟
+        // 设置缓存, 过期时间10分钟
         redisUtil.set(cacheKey, todayUsers, 10, TimeUnit.MINUTES);
         
         return todayUsers;
@@ -517,7 +517,7 @@ public class UserServiceImpl implements UserService {
         // 从数据库查询
         yesterdayUsers = userMapper.countYesterdayNewUsers();
         
-        // 设置缓存，过期时间10分钟
+        // 设置缓存, 过期时间10分钟
         redisUtil.set(cacheKey, yesterdayUsers, 10, TimeUnit.MINUTES);
         
         return yesterdayUsers;

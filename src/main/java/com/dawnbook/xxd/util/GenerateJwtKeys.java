@@ -10,7 +10,7 @@ import java.util.Base64;
 
 /**
  * JWT密钥生成器
- * 用于生成PEM格式的RSA密钥对，存储到指定目录
+ * 用于生成PEM格式的RSA密钥对, 存储到指定目录
  */
 public class GenerateJwtKeys {
 

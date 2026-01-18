@@ -1,6 +1,8 @@
 package com.dawnbook.xxd.service;
 
+import com.dawnbook.xxd.common.PageResult;
 import com.dawnbook.xxd.entity.model.ArticleReport;
+import com.dawnbook.xxd.vo.ArticleReportVO;
 
 import java.util.List;
 
@@ -54,4 +56,14 @@ public interface ArticleReportService {
      * @return 举报数量
      */
     int getReportCountByArticleId(Long articleId);
+
+    /**
+     * 获取用户举报历史记录
+     *
+     * @param reporterId 举报人ID
+     * @param pageNum 当前页码
+     * @param pageSize 每页条数
+     * @return 举报历史记录分页结果
+     */
+    PageResult<ArticleReportVO> getUserReportHistory(Long reporterId, int pageNum, int pageSize);
 }

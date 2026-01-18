@@ -8,7 +8,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * 通知生产者，用于发送通知到RabbitMQ队列
+ * 通知生产者, 用于发送通知到RabbitMQ队列
  */
 @Slf4j
 @Service

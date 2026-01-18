@@ -228,7 +228,7 @@ public class AdminUserController {
      */
     @PutMapping("/batch/status")
     public Result<?> batchUpdateUserStatus(@RequestParam List<Long> userIds, @RequestParam Integer status, @CurrentUser User currentUser) {
-        // 移除当前用户ID，防止禁用自己
+        // 移除当前用户ID, 防止禁用自己
         userIds.remove(currentUser.getId());
 
         if (userIds.isEmpty()) {
@@ -252,7 +252,7 @@ public class AdminUserController {
      */
     @DeleteMapping("/batch")
     public Result<?> batchDeleteUsers(@RequestParam List<Long> userIds, @CurrentUser User currentUser) {
-        // 移除当前用户ID，防止删除自己
+        // 移除当前用户ID, 防止删除自己
         userIds.remove(currentUser.getId());
 
         if (userIds.isEmpty()) {

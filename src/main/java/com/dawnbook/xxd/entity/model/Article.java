@@ -85,22 +85,22 @@ public class Article extends BaseEntity implements Serializable {
     private Integer status;
 
     /**
-     * 置顶状态: 0-未置顶，1-已置顶
+     * 置顶状态: 0-未置顶, 1-已置顶
      */
     private Integer top;
 
     /**
-     * 可见性: 0-私有，1-公开
+     * 可见性: 0-私有, 1-公开
      */
     private Integer visible;
 
     /**
-     * 允许转发: 0-不允许，1-允许
+     * 允许转发: 0-不允许, 1-允许
      */
     private Integer allowForward;
 
     /**
-     * 是否原创: 0-转载，1-原创
+     * 是否原创: 0-转载, 1-原创
      */
     private Integer original;
 

@@ -38,7 +38,7 @@ public class PageUtil {
     }
 
     /**
-     * 启用PageHelper分页（使用PageRequestDTO）
+     * 启用PageHelper分页 (使用PageRequestDTO) 
      *
      * @param pageRequestDTO 分页请求DTO
      */
@@ -61,7 +61,7 @@ public class PageUtil {
      *
      * @param sortBy    排序字段
      * @param sortOrder 排序方式
-     * @return 排序字符串，如 "create_time DESC"
+     * @return 排序字符串, 如 "create_time DESC"
      */
     private static String buildOrderBy(String sortBy, String sortOrder) {
         if (sortBy == null || sortBy.trim().isEmpty()) {
@@ -98,7 +98,7 @@ public class PageUtil {
     }
 
     /**
-     * 从List和total构建PageResult（不使用PageHelper时）
+     * 从List和total构建PageResult (不使用PageHelper时) 
      *
      * @param records  数据列表
      * @param total    总记录数
@@ -112,8 +112,8 @@ public class PageUtil {
     }
 
     /**
-     * 从List构建PageResult（自动从List中获取total）
-     * 注意：此方法仅适用于PageHelper返回的List（实际类型为Page）
+     * 从List构建PageResult (自动从List中获取total) 
+     * 注意：此方法仅适用于PageHelper返回的List (实际类型为Page) 
      *
      * @param list PageHelper返回的List
      * @param <T>  数据类型
@@ -124,7 +124,7 @@ public class PageUtil {
             return buildPageResult(page);
         }
 
-        // 非PageHelper返回的List，使用列表大小作为total
+        // 非PageHelper返回的List, 使用列表大小作为total
         return buildPageResult(list, (long) list.size(), 1, list.size());
     }
 
@@ -143,7 +143,7 @@ public class PageUtil {
     }
 
     /**
-     * 计算分页偏移量（使用PageRequestDTO）
+     * 计算分页偏移量 (使用PageRequestDTO) 
      *
      * @param pageRequestDTO 分页请求DTO
      * @return 偏移量

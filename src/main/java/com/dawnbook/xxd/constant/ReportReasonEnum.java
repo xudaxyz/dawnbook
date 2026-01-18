@@ -9,13 +9,17 @@ import lombok.Getter;
 public enum ReportReasonEnum {
 
 
-    VIOLATION(0, "违规"),
+    VIOLATION(0, "违规内容"),
 
-    SPAM(1, "垃圾信息"),
+    SPAM(1, "广告垃圾"),
 
-    SENSITIVE(2, "敏感信息"),
+    SENSITIVE(2, "政治敏感"),
 
-    OTHER(3, "其他");
+    PLAGIARISM(3, "抄袭侵权"),
+
+    FRAUD(4, "诈骗信息"),
+
+    OTHER(5, "其他");
 
     private final Integer code;
 
@@ -24,6 +28,20 @@ public enum ReportReasonEnum {
     ReportReasonEnum(Integer code, String desc) {
         this.code = code;
         this.desc = desc;
+    }
+
+    /**
+     * 根据代码获取枚举
+     * @param code 代码
+     * @return 枚举
+     */
+    public static ReportReasonEnum getByCode(Integer code) {
+        for (ReportReasonEnum reason : values()) {
+            if (reason.code.equals(code)) {
+                return reason;
+            }
+        }
+        return null;
     }
 
 }

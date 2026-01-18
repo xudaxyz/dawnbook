@@ -82,7 +82,7 @@ public class DashboardController {
      * 计算增长率
      * @param today 今日新增数量
      * @param yesterday 昨日新增数量
-     * @return 增长率（保留两位小数）
+     * @return 增长率 (保留两位小数) 
      */
     private Double calculateGrowthRate(long today, long yesterday) {
         // 处理除数为0的情况
@@ -90,7 +90,7 @@ public class DashboardController {
             if (today == 0) {
                 return 0.0;
             } else {
-                return 100.0; // 昨日为0，今日新增，增长率100%
+                return 100.0; // 昨日为0, 今日新增, 增长率100%
             }
         }
         // 计算增长率：((今日 - 昨日) / 昨日) * 100

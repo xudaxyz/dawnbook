@@ -53,7 +53,7 @@ public class ArticleQueryDTO extends PageRequest {
     private Boolean isRecycled;
 
     /**
-     * 文章状态列表（支持多状态查询）
+     * 文章状态列表 (支持多状态查询) 
      */
     private List<Integer> statusList;
 }

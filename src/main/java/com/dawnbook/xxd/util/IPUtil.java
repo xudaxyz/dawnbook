@@ -6,13 +6,13 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * IP工具类，用于获取客户端真实IP地址
+ * IP工具类, 用于获取客户端真实IP地址
  */
 public class IPUtil {
 
     /**
      * 获取客户端真实IP地址
-     * 处理各种代理服务器的IP转发，获取真实客户端IP
+     * 处理各种代理服务器的IP转发, 获取真实客户端IP
      *
      * @return 客户端真实IP地址
      */
@@ -24,7 +24,7 @@ public class IPUtil {
         }
         HttpServletRequest request = attributes.getRequest();
         
-        // 依次检查各种代理IP头，获取真实客户端IP
+        // 依次检查各种代理IP头, 获取真实客户端IP
         String ip = getIpFromHeader(request, "X-Forwarded-For");
         if (isValidIp(ip)) {
             return ip;
@@ -74,7 +74,7 @@ public class IPUtil {
             return null;
         }
         
-        // 处理多个IP地址，取第一个（真实客户端IP）
+        // 处理多个IP地址, 取第一个 (真实客户端IP) 
         if (ip.contains(",")) {
             ip = ip.split(",")[0].trim();
         }

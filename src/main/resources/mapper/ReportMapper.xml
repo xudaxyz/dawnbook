@@ -161,8 +161,16 @@
                 AND r.status = #{query.status}
             </if>
             <if test="query.startTime != null and query.endTime != null">
-                AND r.report_time &gt;= #{query.startTime} AND r.report_time &lt;= #{query.endTime}
+                AND r.report_time >= #{query.startTime} AND r.report_time &lt;= #{query.endTime}
             </if>
         </where>
     </select>
+
+    <select id="getArticleReportById" parameterType="java.lang.Long" resultMap="articleReportMap">
+        SELECT <include refid="baseColumns" />
+        FROM article_report
+        WHERE id = #{id} AND deleted = 1
+    </select>
+    
+
 </mapper>

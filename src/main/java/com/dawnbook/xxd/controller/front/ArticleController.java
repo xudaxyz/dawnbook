@@ -32,7 +32,7 @@ public class ArticleController {
     private final ArticleService articleService;
 
     /**
-     * 获取文章列表（支持分页、多条件查询）
+     * 获取文章列表 (支持分页、多条件查询) 
      *
      * @param queryDTO 查询参数
      * @return 文章列表
@@ -137,7 +137,7 @@ public class ArticleController {
     }
 
     /**
-     * 删除文章（逻辑删除）
+     * 删除文章 (逻辑删除) 
      *
      * @param articleId   文章ID
      * @param currentUser 当前登录用户

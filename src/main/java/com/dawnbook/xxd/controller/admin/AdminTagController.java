@@ -30,8 +30,8 @@ public class AdminTagController {
     /**
      * 获取所有标签
      *
-     * @param pageNum  页码，默认1
-     * @param pageSize 每页大小，默认10
+     * @param pageNum  页码, 默认1
+     * @param pageSize 每页大小, 默认10
      * @return 标签列表
      */
     @GetMapping

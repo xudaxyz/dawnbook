@@ -6,6 +6,7 @@ import com.dawnbook.xxd.dto.admin.ReportQueryDTO;
 import com.dawnbook.xxd.entity.model.ArticleReport;
 import com.dawnbook.xxd.mapper.ReportMapper;
 import com.dawnbook.xxd.service.ReportService;
+import com.dawnbook.xxd.service.NotificationService;
 import com.dawnbook.xxd.vo.ArticleReportVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import java.util.List;
 public class ReportServiceImpl implements ReportService {
 
     private final ReportMapper reportMapper;
+    private final NotificationService notificationService;
 
     /**
      * 获取举报列表
@@ -52,14 +54,19 @@ public class ReportServiceImpl implements ReportService {
     @Override
     public ArticleReportVO getReportDetail(Long id) {
         ArticleReportVO articleReportVO = reportMapper.selectReportById(id);
-        Integer status = articleReportVO.getStatus();
-        if (ReportReasonEnum.SPAM.getCode().equals(status)) {
+        // 获取举报原因, 而不是状态
+        Integer reportReason = articleReportVO.getReportReason();
+        if (ReportReasonEnum.SPAM.getCode().equals(reportReason)) {
             articleReportVO.setReportReasonText(ReportReasonEnum.SPAM.getDesc());
-        } else if (ReportReasonEnum.SENSITIVE.getCode().equals(status)) {
+        } else if (ReportReasonEnum.SENSITIVE.getCode().equals(reportReason)) {
             articleReportVO.setReportReasonText(ReportReasonEnum.SENSITIVE.getDesc());
-        } else if (ReportReasonEnum.VIOLATION.getCode().equals(status)) {
+        } else if (ReportReasonEnum.VIOLATION.getCode().equals(reportReason)) {
             articleReportVO.setReportReasonText(ReportReasonEnum.VIOLATION.getDesc());
-        } else if (ReportReasonEnum.OTHER.getCode().equals(status)) {
+        } else if (ReportReasonEnum.PLAGIARISM.getCode().equals(reportReason)) {
+            articleReportVO.setReportReasonText(ReportReasonEnum.PLAGIARISM.getDesc());
+        } else if (ReportReasonEnum.FRAUD.getCode().equals(reportReason)) {
+            articleReportVO.setReportReasonText(ReportReasonEnum.FRAUD.getDesc());
+        } else if (ReportReasonEnum.OTHER.getCode().equals(reportReason)) {
             articleReportVO.setReportReasonText(ReportReasonEnum.OTHER.getDesc());
         } else {
             articleReportVO.setReportReasonText(ReportReasonEnum.OTHER.getDesc());
@@ -75,10 +82,30 @@ public class ReportServiceImpl implements ReportService {
      */
     @Override
     public Boolean handleReport(ArticleReport articleReport) {
+        // 获取举报信息, 以便获取举报人ID
+        ArticleReport originalReport = reportMapper.getArticleReportById(articleReport.getId());
+        if (originalReport == null) {
+            return false;
+        }
         // 设置处理时间
         articleReport.setHandleTime(LocalDateTime.now());
         // 调用Mapper更新举报状态
         int result = reportMapper.updateReportStatus(articleReport);
+        
+        if (result > 0) {
+            // 发送举报处理通知
+            String statusText = articleReport.getStatus() == 1 ? "已处理" : "已忽略";
+            String title = "举报处理结果通知";
+            String content = "您举报的文章已被" + statusText + ", 处理结果：" + articleReport.getHandleResult();
+            notificationService.sendNotification(
+                    originalReport.getReporterId(),
+                    articleReport.getHandlerId(),
+                    6, // REPORT_HANDLE
+                    articleReport.getArticleId(),
+                    title,
+                    content
+            );
+        }
         return result > 0;
     }
 
@@ -174,4 +201,5 @@ public class ReportServiceImpl implements ReportService {
         int result = reportMapper.batchDeleteReports(ids);
         return result > 0;
     }
+
 }

@@ -24,7 +24,7 @@ public interface ArticleService {
     Article getArticleById(Long id);
 
     /**
-     * 获取文章列表（支持分页、多条件查询）
+     * 获取文章列表 (支持分页、多条件查询) 
      *
      * @param queryDTO 查询条件
      * @return 文章列表
@@ -92,7 +92,7 @@ public interface ArticleService {
     boolean updateArticle(ArticleTagDTO articleTagDTO);
 
     /**
-     * 删除文章（逻辑删除）
+     * 删除文章 (逻辑删除) 
      *
      * @param articleId 文章ID
      * @return 删除结果
@@ -168,7 +168,7 @@ public interface ArticleService {
     PageResult<PendingArticleVO> getPendingArticles(AuditArticleQueryDTO auditArticleQueryDTO);
 
     /**
-     * 审核文章（通过）
+     * 审核文章 (通过) 
      *
      * @param articleId 文章ID
      * @return 审核结果
@@ -176,7 +176,7 @@ public interface ArticleService {
     boolean auditArticlePass(Long articleId);
 
     /**
-     * 审核文章（拒绝）
+     * 审核文章 (拒绝) 
      *
      * @param articleId 文章ID
      * @param reason 拒绝原因

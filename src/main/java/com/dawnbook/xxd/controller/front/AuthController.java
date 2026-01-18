@@ -86,7 +86,7 @@ public class AuthController {
         LocalDateTime loginTime = LocalDateTime.now();
         userService.updateLoginInfo(user.getId(), loginIp, loginTime);
 
-        // 重新获取最新的用户信息，确保avatar是完整URL
+        // 重新获取最新的用户信息, 确保avatar是完整URL
         User updatedUser = userService.getUserById(user.getId());
         if (updatedUser != null) {
             updatedUser.setPassword(null);

@@ -77,7 +77,7 @@ public interface CategoryMapper {
     /**
      * 更新分类的文章数量
      * @param id 分类ID
-     * @param increment 增量（正数或负数）
+     * @param increment 增量 (正数或负数) 
      * @return 影响行数
      */
     int updateArticleCount(@Param("id") Long id, @Param("increment") Integer increment);

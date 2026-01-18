@@ -27,8 +27,8 @@ public class AdminCategoryController {
     /**
      * 获取所有分类(后台, 管理员专用)
      *
-     * @param pageNum 页码，默认1
-     * @param pageSize 每页大小，默认10
+     * @param pageNum 页码, 默认1
+     * @param pageSize 每页大小, 默认10
      * @return 标签列表
      */
     @GetMapping

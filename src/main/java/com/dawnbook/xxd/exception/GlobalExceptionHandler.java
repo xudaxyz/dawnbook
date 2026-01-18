@@ -113,7 +113,7 @@ public class GlobalExceptionHandler {
             default -> {
             }
         }
-        return createResponseEntity(401, ResponseCode.UNAUTHORIZED, errorMessage);
+        return createResponseEntity(401, errorMessage);
     }
 
     /**
@@ -145,31 +145,37 @@ public class GlobalExceptionHandler {
 
     /**
      * 辅助方法: 创建带状态码的响应实体
-     * 统一返回200状态码，将实际错误码放在响应体中
+     * 统一返回200状态码, 将实际错误码放在响应体中
      */
     private ResponseEntity<Result<?>> createResponseEntity(int statusCode, ResponseCode responseCode, String message) {
         Result<?> result = Result.error(responseCode, message);
-        // 统一返回200状态码，便于前端统一处理
+        // 统一返回200状态码, 便于前端统一处理
+        return ResponseEntity.ok().body(result);
+    }
+
+    private ResponseEntity<Result<?>> createResponseEntity(int statusCode, String message) {
+        Result<?> result = Result.error(statusCode, message);
+        // 统一返回200状态码, 便于前端统一处理
         return ResponseEntity.ok().body(result);
     }
 
     /**
      * 辅助方法: 创建400 Bad Request响应
-     * 统一返回200状态码，将实际错误码放在响应体中
+     * 统一返回200状态码, 将实际错误码放在响应体中
      */
     private ResponseEntity<Result<?>> createBadRequestResponse(ResponseCode responseCode, String message) {
         Result<?> result = Result.error(responseCode, message);
-        // 统一返回200状态码，便于前端统一处理
+        // 统一返回200状态码, 便于前端统一处理
         return ResponseEntity.ok().body(result);
     }
 
     /**
      * 辅助方法: 创建带自定义错误码的400 Bad Request响应
-     * 统一返回200状态码，将实际错误码放在响应体中
+     * 统一返回200状态码, 将实际错误码放在响应体中
      */
     private ResponseEntity<Result<?>> createBadRequestResponse(int code, String message) {
         Result<?> result = Result.error(code, message);
-        // 统一返回200状态码，便于前端统一处理
+        // 统一返回200状态码, 便于前端统一处理
         return ResponseEntity.ok().body(result);
     }
 }
